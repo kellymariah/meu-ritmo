@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useReducer, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { somarDias, type DataISO } from '@/lib/datas'
-import { carregarEstado, salvarEstado } from './armazenamento'
+import { analisarEstado, carregarEstado, CHAVE_STORAGE, salvarEstado } from './armazenamento'
 import { MetasContexto, type DadosRegistro, type EstadoMetas as Estado } from './contexto'
 import type { Meta, NovaMeta, Registro } from './types'
 
@@ -10,6 +10,7 @@ type Acao =
   | { tipo: 'alternar-tarefa'; metaId: string; hoje: DataISO; registroId: string }
   | { tipo: 'registrar-progresso'; metaId: string; hoje: DataISO; registroId: string; dados?: DadosRegistro }
   | { tipo: 'desfazer-ultimo-registro'; metaId: string; hoje: DataISO }
+  | { tipo: 'sincronizar-estado'; estado: Estado }
 
 let sequencialId = 0
 function gerarId(prefixo: string): string {
@@ -92,15 +93,35 @@ function reducer(estado: Estado, acao: Acao): Estado {
       const registros = [...estado.registros.slice(0, indice), ...estado.registros.slice(indice + 1)]
       return { ...estado, registros }
     }
+
+    case 'sincronizar-estado':
+      return acao.estado
   }
 }
 
 export function MetasProvider({ children }: { children: ReactNode }) {
   const [estado, despachar] = useReducer(reducer, undefined, carregarEstado)
+  const sincronizadoExternamente = useRef(false)
 
   useEffect(() => {
+    if (sincronizadoExternamente.current) {
+      sincronizadoExternamente.current = false
+      return
+    }
     salvarEstado(estado)
   }, [estado])
+
+  useEffect(() => {
+    function aoMudarStorage(evento: StorageEvent) {
+      if (evento.key !== CHAVE_STORAGE) return
+      const novoEstado = analisarEstado(evento.newValue)
+      if (!novoEstado) return
+      sincronizadoExternamente.current = true
+      despachar({ tipo: 'sincronizar-estado', estado: novoEstado })
+    }
+    window.addEventListener('storage', aoMudarStorage)
+    return () => window.removeEventListener('storage', aoMudarStorage)
+  }, [])
 
   const adicionarMeta = useCallback((nova: NovaMeta, hoje: DataISO) => {
     const meta = { ...nova, id: gerarId('meta'), status: 'ativa', criadaEm: hoje, pausas: [] } as Meta
