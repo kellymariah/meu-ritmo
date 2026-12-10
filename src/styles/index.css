@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de design do Meu Ritmo.
+ * Todas as combinações de texto usadas na interface têm contraste ≥ 4,5:1 (AA)
+ * sobre `fundo`, `superficie` e o tom `-suave` correspondente.
+ */
+@theme {
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  /* Neutros */
+  --color-fundo: #f7f3ec;
+  --color-superficie: #ffffff;
+  --color-texto: #1c2826;
+  --color-texto-suave: #4f5d5a;
+  --color-borda: #dcd5c9;
+  --color-borda-forte: #7d857f;
+
+  /* Marca */
+  --color-marca: #1e5e55;
+  --color-marca-escura: #174a43;
+  --color-marca-suave: #e3efec;
+
+  /* Tipos de meta */
+  --color-quantitativa: #2d5a87;
+  --color-quantitativa-suave: #e6eef6;
+  --color-frequencia: #9a4326;
+  --color-frequencia-suave: #f7e9e2;
+  --color-financeira: #3b6526;
+  --color-financeira-suave: #eaf1e4;
+  --color-diaria: #6b4a8e;
+  --color-diaria-suave: #efe9f5;
+
+  /* Estados */
+  --color-recomeco: #7a5200;
+  --color-recomeco-suave: #fbf1dc;
+  --color-erro: #9b2c2c;
+
+  --radius-cartao: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-fundo font-sans text-texto antialiased;
+    min-width: 320px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif text-texto;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-marca);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,40 @@
+import { deDataISO, type DataISO } from './datas'
+
+const LOCALE = 'pt-BR'
+
+const moeda = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+})
+
+const numero = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
+
+export function formatarMoeda(valor: number): string {
+  return moeda.format(valor)
+}
+
+export function formatarNumero(valor: number): string {
+  return numero.format(valor)
+}
+
+export function formatarComUnidade(valor: number, unidade: string): string {
+  if (unidade.trim().toUpperCase() === 'R$') return formatarMoeda(valor)
+  return `${formatarNumero(valor)} ${unidade}`.trim()
+}
+
+export function formatarDataCurta(data: DataISO): string {
+  return deDataISO(data).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+}
+
+export function formatarDataLonga(data: DataISO): string {
+  return deDataISO(data).toLocaleDateString(LOCALE, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
+export function plural(n: number, singular: string, pluralForma: string): string {
+  return `${formatarNumero(n)} ${n === 1 ? singular : pluralForma}`
+}
