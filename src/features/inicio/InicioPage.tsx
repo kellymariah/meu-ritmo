@@ -17,7 +17,7 @@ function destaquePorTipo(metas: Meta[]): Meta[] {
 
 export function InicioPage({ aviso }: { aviso?: string }) {
   const hoje = useHoje()
-  const { metas, registros, alternarPausa } = useMetas()
+  const { metas, registros, alternarPausa, registrarProgresso, desfazerUltimoRegistro } = useMetas()
   const destaques = destaquePorTipo(metas)
 
   return (
@@ -60,6 +60,8 @@ export function InicioPage({ aviso }: { aviso?: string }) {
               registros={registros}
               hoje={hoje}
               aoAlternarPausa={(id) => alternarPausa(id, hoje)}
+              aoRegistrarProgresso={(id, dados) => registrarProgresso(id, hoje, dados)}
+              aoDesfazerRegistro={(id) => desfazerUltimoRegistro(id, hoje)}
             />
           ))}
         </div>

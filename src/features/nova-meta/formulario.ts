@@ -1,4 +1,5 @@
 import type { DataISO } from '@/lib/datas'
+import { lerNumero } from '@/lib/formatar'
 import type { NovaMeta, Periodo, TipoMeta } from '@/features/metas/types'
 
 export interface CamposFormulario {
@@ -31,14 +32,7 @@ export const CAMPOS_INICIAIS: CamposFormulario = {
   periodoFinanceiro: 'mes',
 }
 
-/** Aceita "1.250,50", "1250,5" e "1250.5". */
-export function lerNumero(texto: string): number | undefined {
-  const limpo = texto.trim().replace(/\s/g, '')
-  if (!limpo) return undefined
-  const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo
-  const n = Number(normalizado)
-  return Number.isFinite(n) ? n : undefined
-}
+export { lerNumero }
 
 export function validar(tipo: TipoMeta, c: CamposFormulario, hoje: DataISO): Erros {
   const erros: Erros = {}

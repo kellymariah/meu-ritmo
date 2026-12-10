@@ -9,7 +9,7 @@ const porTipo = (a: Meta, b: Meta) => ORDEM_TIPOS.indexOf(a.tipo) - ORDEM_TIPOS.
 
 export function MetasPage() {
   const hoje = useHoje()
-  const { metas, registros, alternarPausa } = useMetas()
+  const { metas, registros, alternarPausa, alternarTarefa, registrarProgresso, desfazerUltimoRegistro } = useMetas()
   const ativas = metas.filter((m) => m.status === 'ativa').sort(porTipo)
   const pausadas = metas.filter((m) => m.status === 'pausada').sort(porTipo)
 
@@ -54,6 +54,9 @@ export function MetasPage() {
                 registros={registros}
                 hoje={hoje}
                 aoAlternarPausa={(id) => alternarPausa(id, hoje)}
+                aoRegistrarProgresso={(id, dados) => registrarProgresso(id, hoje, dados)}
+                aoDesfazerRegistro={(id) => desfazerUltimoRegistro(id, hoje)}
+                aoAlternarTarefa={(id) => alternarTarefa(id, hoje)}
               />
             ))}
           </div>

@@ -2,10 +2,12 @@ import { Pause, Play } from 'lucide-react'
 import { Card, IconButton, ProgressBar } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { DataISO } from '@/lib/datas'
+import type { DadosRegistro } from '../contexto'
 import { calcularProgresso } from '../logica/progresso'
 import { calcularSequencia } from '../logica/sequencia'
 import { TIPOS_META } from '../tipos'
 import type { Meta, Registro } from '../types'
+import { AcaoProgresso } from './AcaoProgresso'
 import { SequenciaIndicador } from './SequenciaIndicador'
 
 interface MetaCardProps {
@@ -13,14 +15,26 @@ interface MetaCardProps {
   registros: Registro[]
   hoje: DataISO
   aoAlternarPausa: (metaId: string) => void
+  aoRegistrarProgresso?: (metaId: string, dados?: DadosRegistro) => void
+  aoDesfazerRegistro?: (metaId: string) => void
+  aoAlternarTarefa?: (metaId: string) => void
 }
 
-export function MetaCard({ meta, registros, hoje, aoAlternarPausa }: MetaCardProps) {
+export function MetaCard({
+  meta,
+  registros,
+  hoje,
+  aoAlternarPausa,
+  aoRegistrarProgresso,
+  aoDesfazerRegistro,
+  aoAlternarTarefa,
+}: MetaCardProps) {
   const tipo = TIPOS_META[meta.tipo]
   const progresso = calcularProgresso(meta, registros, hoje)
   const sequencia = calcularSequencia(meta, registros, hoje)
   const pausada = meta.status === 'pausada'
   const idTitulo = `meta-${meta.id}-titulo`
+  const registrosHoje = registros.filter((r) => r.metaId === meta.id && r.data === hoje)
 
   return (
     <Card aria-labelledby={idTitulo} className="flex flex-col gap-4">
@@ -62,6 +76,16 @@ export function MetaCard({ meta, registros, hoje, aoAlternarPausa }: MetaCardPro
         />
         <p className="font-mono text-xs text-texto-suave">{progresso.detalhe}</p>
       </div>
+
+      {aoRegistrarProgresso && aoDesfazerRegistro && (
+        <AcaoProgresso
+          meta={meta}
+          registrosHoje={registrosHoje}
+          aoRegistrar={(dados) => aoRegistrarProgresso(meta.id, dados)}
+          aoDesfazer={() => aoDesfazerRegistro(meta.id)}
+          aoAlternarTarefa={aoAlternarTarefa ? () => aoAlternarTarefa(meta.id) : undefined}
+        />
+      )}
 
       <footer>
         <SequenciaIndicador sequencia={sequencia} />
