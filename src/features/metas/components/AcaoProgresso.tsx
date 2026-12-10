@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Check, Plus, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { cn } from '@/lib/cn'
-import { lerNumero } from '@/lib/formatar'
+import { formatarNumero, lerNumero } from '@/lib/formatar'
 import type { DadosRegistro } from '../contexto'
 import { TIPOS_META } from '../tipos'
 import type { Meta, Registro } from '../types'
@@ -95,7 +95,11 @@ export function AcaoProgresso({
   const ehFinanceira = meta.tipo === 'financeira'
   const rotuloBotao = ehFinanceira ? 'Registrar gasto' : 'Atualizar valor'
   const rotuloCampo = ehFinanceira ? 'Valor gasto (R$)' : `Valor atual (${meta.unidade})`
-  const placeholder = ehFinanceira ? 'Ex.: 45,90' : meta.unidade === 'R$' ? 'Ex.: 1500' : `Ex.: ${meta.valorAlvo}`
+  const placeholder = ehFinanceira
+    ? 'Ex.: 45,90'
+    : meta.unidade === 'R$'
+      ? 'Ex.: 1500'
+      : `Ex.: ${formatarNumero(meta.valorAlvo)}`
 
   function fechar() {
     setAberto(false)
