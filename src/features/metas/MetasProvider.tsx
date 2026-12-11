@@ -8,6 +8,7 @@ type Acao =
   | { tipo: 'adicionar-meta'; meta: Meta }
   | { tipo: 'alternar-pausa'; metaId: string; hoje: DataISO }
   | { tipo: 'alternar-tarefa'; metaId: string; hoje: DataISO; registroId: string }
+  | { tipo: 'definir-etapas-tarefa'; metaId: string; hoje: DataISO; quantidade: number; registroId: string }
   | { tipo: 'registrar-progresso'; metaId: string; hoje: DataISO; registroId: string; dados?: DadosRegistro }
   | { tipo: 'desfazer-ultimo-registro'; metaId: string; hoje: DataISO }
   | { tipo: 'sincronizar-estado'; estado: Estado }
@@ -69,6 +70,18 @@ function reducer(estado: Estado, acao: Acao): Estado {
       const registros = existente
         ? estado.registros.filter((r) => r !== existente)
         : [...estado.registros, { id: acao.registroId, metaId: acao.metaId, data: acao.hoje }]
+      return { ...estado, registros }
+    }
+
+    case 'definir-etapas-tarefa': {
+      const meta = estado.metas.find((m) => m.id === acao.metaId)
+      if (!meta || meta.tipo !== 'diaria' || meta.status === 'pausada' || !meta.divisao) return estado
+      const quantidade = Math.min(meta.divisao.total, Math.max(0, Math.round(acao.quantidade)))
+      const semHoje = estado.registros.filter((r) => !(r.metaId === acao.metaId && r.data === acao.hoje))
+      const registros =
+        quantidade === 0
+          ? semHoje
+          : [...semHoje, { id: acao.registroId, metaId: acao.metaId, data: acao.hoje, valor: quantidade }]
       return { ...estado, registros }
     }
 
@@ -137,6 +150,16 @@ export function MetasProvider({ children }: { children: ReactNode }) {
     despachar({ tipo: 'alternar-tarefa', metaId, hoje, registroId: gerarId('registro') })
   }, [])
 
+  const definirEtapasTarefa = useCallback((metaId: string, hoje: DataISO, quantidade: number) => {
+    despachar({
+      tipo: 'definir-etapas-tarefa',
+      metaId,
+      hoje,
+      quantidade,
+      registroId: gerarId('registro'),
+    })
+  }, [])
+
   const registrarProgresso = useCallback((metaId: string, hoje: DataISO, dados?: DadosRegistro) => {
     despachar({ tipo: 'registrar-progresso', metaId, hoje, registroId: gerarId('registro'), dados })
   }, [])
@@ -151,10 +174,19 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       adicionarMeta,
       alternarPausa: alternarPausaMeta,
       alternarTarefa,
+      definirEtapasTarefa,
       registrarProgresso,
       desfazerUltimoRegistro,
     }),
-    [estado, adicionarMeta, alternarPausaMeta, alternarTarefa, registrarProgresso, desfazerUltimoRegistro],
+    [
+      estado,
+      adicionarMeta,
+      alternarPausaMeta,
+      alternarTarefa,
+      definirEtapasTarefa,
+      registrarProgresso,
+      desfazerUltimoRegistro,
+    ],
   )
 
   return <MetasContexto.Provider value={valor}>{children}</MetasContexto.Provider>

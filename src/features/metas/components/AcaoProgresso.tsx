@@ -4,8 +4,10 @@ import { Button } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { formatarNumero, lerNumero } from '@/lib/formatar'
 import type { DadosRegistro } from '../contexto'
+import { etapasFeitasNoDia } from '../logica/diaria'
 import { TIPOS_META } from '../tipos'
 import type { Meta, Registro } from '../types'
+import { ControleEtapasDiarias } from './ControleEtapasDiarias'
 
 interface AcaoProgressoProps {
   meta: Meta
@@ -13,6 +15,7 @@ interface AcaoProgressoProps {
   aoRegistrar: (dados?: DadosRegistro) => void
   aoDesfazer: () => void
   aoAlternarTarefa?: () => void
+  aoDefinirEtapas?: (quantidade: number) => void
 }
 
 export function AcaoProgresso({
@@ -21,6 +24,7 @@ export function AcaoProgresso({
   aoRegistrar,
   aoDesfazer,
   aoAlternarTarefa,
+  aoDefinirEtapas,
 }: AcaoProgressoProps) {
   const [aberto, setAberto] = useState(false)
   const [entrada, setEntrada] = useState('')
@@ -32,6 +36,18 @@ export function AcaoProgresso({
   if (meta.status === 'pausada') return null
 
   if (meta.tipo === 'diaria') {
+    if (meta.divisao && aoDefinirEtapas) {
+      return (
+        <div className="pt-1">
+          <ControleEtapasDiarias
+            titulo={meta.titulo}
+            divisao={meta.divisao}
+            feitas={etapasFeitasNoDia(meta, registrosHoje)}
+            aoDefinir={aoDefinirEtapas}
+          />
+        </div>
+      )
+    }
     if (!aoAlternarTarefa) return null
     return (
       <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -18,6 +18,7 @@ interface MetaCardProps {
   aoRegistrarProgresso?: (metaId: string, dados?: DadosRegistro) => void
   aoDesfazerRegistro?: (metaId: string) => void
   aoAlternarTarefa?: (metaId: string) => void
+  aoDefinirEtapas?: (metaId: string, quantidade: number) => void
 }
 
 export function MetaCard({
@@ -28,6 +29,7 @@ export function MetaCard({
   aoRegistrarProgresso,
   aoDesfazerRegistro,
   aoAlternarTarefa,
+  aoDefinirEtapas,
 }: MetaCardProps) {
   const tipo = TIPOS_META[meta.tipo]
   const progresso = calcularProgresso(meta, registros, hoje)
@@ -84,6 +86,7 @@ export function MetaCard({
           aoRegistrar={(dados) => aoRegistrarProgresso(meta.id, dados)}
           aoDesfazer={() => aoDesfazerRegistro(meta.id)}
           aoAlternarTarefa={aoAlternarTarefa ? () => aoAlternarTarefa(meta.id) : undefined}
+          aoDefinirEtapas={aoDefinirEtapas ? (quantidade) => aoDefinirEtapas(meta.id, quantidade) : undefined}
         />
       )}
 

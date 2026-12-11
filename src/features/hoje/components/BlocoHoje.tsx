@@ -1,16 +1,22 @@
 import { ProgressBar } from '@/components/ui'
 import type { DataISO } from '@/lib/datas'
 import { formatarDataLonga, plural } from '@/lib/formatar'
+import { diariaConcluidaNoDia } from '@/features/metas/logica/diaria'
 import { useMetas } from '@/features/metas/useMetas'
 import type { MetaDiaria } from '@/features/metas/types'
 import { TarefaDoDia } from './TarefaDoDia'
 
 export function BlocoHoje({ hoje }: { hoje: DataISO }) {
-  const { metas, registros, alternarTarefa } = useMetas()
+  const { metas, registros, alternarTarefa, definirEtapasTarefa } = useMetas()
   const diarias = metas.filter((m): m is MetaDiaria => m.tipo === 'diaria')
   const ativas = diarias.filter((m) => m.status === 'ativa')
   const emPausa = diarias.length - ativas.length
-  const feitas = ativas.filter((m) => registros.some((r) => r.metaId === m.id && r.data === hoje)).length
+  const feitas = ativas.filter((m) =>
+    diariaConcluidaNoDia(
+      m,
+      registros.filter((r) => r.metaId === m.id && r.data === hoje),
+    ),
+  ).length
 
   return (
     <section aria-labelledby="hoje-titulo" className="rounded-cartao bg-superficie p-4 shadow-sm ring-1 ring-borda sm:p-5">
@@ -46,6 +52,7 @@ export function BlocoHoje({ hoje }: { hoje: DataISO }) {
               registros={registros}
               hoje={hoje}
               aoAlternar={(id) => alternarTarefa(id, hoje)}
+              aoDefinirEtapas={(id, quantidade) => definirEtapasTarefa(id, hoje, quantidade)}
             />
           ))}
         </ul>

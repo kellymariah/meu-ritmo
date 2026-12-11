@@ -16,6 +16,7 @@ export interface ValorMetasContexto extends EstadoMetas {
   adicionarMeta: (nova: NovaMeta, hoje: DataISO) => Meta
   alternarPausa: (metaId: string, hoje: DataISO) => void
   alternarTarefa: (metaId: string, hoje: DataISO) => void
+  definirEtapasTarefa: (metaId: string, hoje: DataISO, quantidade: number) => void
   registrarProgresso: (metaId: string, hoje: DataISO, dados?: DadosRegistro) => void
   desfazerUltimoRegistro: (metaId: string, hoje: DataISO) => void
 }

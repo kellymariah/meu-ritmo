@@ -14,6 +14,8 @@ export interface CamposFormulario {
   categoria: string
   limite: string
   periodoFinanceiro: Periodo
+  etapasDiaria: string
+  unidadeEtapa: string
 }
 
 export type Erros = Partial<Record<keyof CamposFormulario, string>>
@@ -30,6 +32,8 @@ export const CAMPOS_INICIAIS: CamposFormulario = {
   categoria: '',
   limite: '',
   periodoFinanceiro: 'mes',
+  etapasDiaria: '',
+  unidadeEtapa: '',
 }
 
 export { lerNumero }
@@ -64,6 +68,12 @@ export function validar(tipo: TipoMeta, c: CamposFormulario, hoje: DataISO): Err
     if (limite === undefined || limite <= 0) erros.limite = 'Informe um valor maior que zero.'
   }
 
+  if (tipo === 'diaria' && c.etapasDiaria.trim()) {
+    const etapas = lerNumero(c.etapasDiaria)
+    if (etapas === undefined || !Number.isInteger(etapas) || etapas < 2 || etapas > 50)
+      erros.etapasDiaria = 'Use um número inteiro entre 2 e 50, ou deixe em branco.'
+  }
+
   return erros
 }
 
@@ -96,7 +106,13 @@ export function montarMeta(tipo: TipoMeta, c: CamposFormulario): NovaMeta {
         limite: lerNumero(c.limite) ?? 0,
         periodo: c.periodoFinanceiro,
       }
-    case 'diaria':
-      return { tipo, titulo }
+    case 'diaria': {
+      const total = lerNumero(c.etapasDiaria)
+      const divisao =
+        total !== undefined && total >= 2
+          ? { total, unidade: c.unidadeEtapa.trim() || 'etapas' }
+          : undefined
+      return { tipo, titulo, ...(divisao ? { divisao } : {}) }
+    }
   }
 }
