@@ -45,17 +45,19 @@ export function ControleEtapasDiarias({ titulo, divisao, feitas, aoDefinir }: Co
       {Array.from({ length: total }, (_, indice) => {
         const numero = indice + 1
         const marcada = numero <= feitas
-        const proximo = numero === feitas ? numero - 1 : numero
+        const ultimaMarcada = numero === feitas
+        const proximo = ultimaMarcada ? numero - 1 : numero
+        const rotulo = ultimaMarcada
+          ? `Desmarcar ${numero} de ${total} ${unidade} em ${titulo}`
+          : marcada
+            ? `Definir ${numero} de ${total} ${unidade} em ${titulo}`
+            : `Marcar ${numero} de ${total} ${unidade} em ${titulo}`
         return (
           <button
             key={numero}
             type="button"
             aria-pressed={marcada}
-            aria-label={
-              marcada
-                ? `Desmarcar ${numero} de ${total} ${unidade} em ${titulo}`
-                : `Marcar ${numero} de ${total} ${unidade} em ${titulo}`
-            }
+            aria-label={rotulo}
             onClick={() => aoDefinir(proximo)}
             className={cn(
               'inline-flex size-9 items-center justify-center rounded-xl border text-xs font-semibold transition-colors',
