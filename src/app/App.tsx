@@ -1,24 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { InicioPage } from '@/features/inicio/InicioPage'
+import { MetaDetalhePage } from '@/features/metas/MetaDetalhePage'
 import { MetasPage } from '@/features/metas/MetasPage'
 import { MetasProvider } from '@/features/metas/MetasProvider'
 import { NovaMetaPage } from '@/features/nova-meta/NovaMetaPage'
-import { navegar, useRota, type Rota } from './rotas'
+import { navegar, rotaNavegacao, useRota, type RotaAtual } from './rotas'
 
-const TITULOS: Record<Rota, string> = {
+const TITULOS: Record<RotaAtual['pagina'], string> = {
   inicio: 'Meu Ritmo',
   metas: 'Suas metas · Meu Ritmo',
   'nova-meta': 'Nova meta · Meu Ritmo',
+  'detalhe-meta': 'Detalhes da meta · Meu Ritmo',
 }
 
 export function App() {
   const rota = useRota()
-  const [aviso, setAviso] = useState<string>()
+  const [aviso, setAviso] = useState<{ destino: 'inicio' | 'metas'; texto: string }>()
   const primeiraRota = useRef(true)
 
+  const chaveRota = rota.pagina === 'detalhe-meta' ? `detalhe:${rota.metaId}` : rota.pagina
+
   useEffect(() => {
-    document.title = TITULOS[rota]
+    document.title = TITULOS[rota.pagina]
     window.scrollTo(0, 0)
     if (primeiraRota.current) {
       primeiraRota.current = false
@@ -26,18 +30,31 @@ export function App() {
     }
     // Leva o foco para o novo conteúdo, para leitores de tela anunciarem a troca de tela.
     document.getElementById('conteudo')?.focus({ preventScroll: true })
-    if (rota !== 'inicio') setAviso(undefined)
-  }, [rota])
+    setAviso((atual) => (atual && atual.destino === rota.pagina ? atual : undefined))
+  }, [chaveRota, rota.pagina])
 
   return (
     <MetasProvider>
-      <AppLayout rota={rota}>
-        {rota === 'inicio' && <InicioPage aviso={aviso} />}
-        {rota === 'metas' && <MetasPage />}
-        {rota === 'nova-meta' && (
+      <AppLayout rota={rotaNavegacao(rota)}>
+        {rota.pagina === 'inicio' && (
+          <InicioPage aviso={aviso?.destino === 'inicio' ? aviso.texto : undefined} />
+        )}
+        {rota.pagina === 'metas' && (
+          <MetasPage aviso={aviso?.destino === 'metas' ? aviso.texto : undefined} />
+        )}
+        {rota.pagina === 'detalhe-meta' && (
+          <MetaDetalhePage
+            metaId={rota.metaId}
+            aoExcluir={(titulo) => {
+              setAviso({ destino: 'metas', texto: `Meta “${titulo}” excluída.` })
+              navegar('metas')
+            }}
+          />
+        )}
+        {rota.pagina === 'nova-meta' && (
           <NovaMetaPage
             aoCriar={(meta) => {
-              setAviso(`Meta “${meta.titulo}” criada.`)
+              setAviso({ destino: 'inicio', texto: `Meta “${meta.titulo}” criada.` })
               navegar('inicio')
             }}
           />

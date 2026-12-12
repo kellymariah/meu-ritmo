@@ -1,4 +1,5 @@
-import { Plus } from 'lucide-react'
+import { CheckCircle2, Plus } from 'lucide-react'
+import { Card } from '@/components/ui'
 import { useHoje } from '@/hooks/useHoje'
 import { MetaCard } from './components/MetaCard'
 import { ORDEM_TIPOS } from './tipos'
@@ -7,7 +8,7 @@ import { useMetas } from './useMetas'
 
 const porTipo = (a: Meta, b: Meta) => ORDEM_TIPOS.indexOf(a.tipo) - ORDEM_TIPOS.indexOf(b.tipo)
 
-export function MetasPage() {
+export function MetasPage({ aviso }: { aviso?: string }) {
   const hoje = useHoje()
   const {
     metas,
@@ -43,6 +44,24 @@ export function MetasPage() {
           Nova meta
         </a>
       </header>
+
+      {aviso && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-2xl bg-marca-suave px-4 py-3 text-sm font-medium text-marca"
+        >
+          <CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />
+          {aviso}
+        </p>
+      )}
+
+      {grupos.length === 0 && (
+        <Card className="flex flex-col items-start gap-3">
+          <p className="text-sm text-texto-suave">
+            Você ainda não tem metas cadastradas. Crie uma quando quiser começar.
+          </p>
+        </Card>
+      )}
 
       {grupos.map((grupo) => (
         <section key={grupo.id} aria-labelledby={`grupo-${grupo.id}`} className="flex flex-col gap-4">

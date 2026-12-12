@@ -1,4 +1,5 @@
-import { Pause, Play } from 'lucide-react'
+import { ChevronRight, Pause, Play } from 'lucide-react'
+import { urlDetalheMeta } from '@/app/rotas'
 import { Card, IconButton, ProgressBar } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { DataISO } from '@/lib/datas'
@@ -56,7 +57,9 @@ export function MetaCard({
             {meta.tipo === 'financeira' && ` · ${meta.categoria}`}
           </p>
           <h3 id={idTitulo} className="mt-0.5 text-lg leading-snug font-semibold">
-            {meta.titulo}
+            <a href={urlDetalheMeta(meta.id)} className="hover:text-marca hover:underline">
+              {meta.titulo}
+            </a>
           </h3>
         </div>
         <IconButton
@@ -90,8 +93,16 @@ export function MetaCard({
         />
       )}
 
-      <footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2">
         <SequenciaIndicador sequencia={sequencia} />
+        <a
+          href={urlDetalheMeta(meta.id)}
+          aria-label={`Detalhes e histórico de ${meta.titulo}`}
+          className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-2 text-xs font-semibold text-texto-suave transition-colors hover:bg-fundo hover:text-marca"
+        >
+          Detalhes
+          <ChevronRight aria-hidden="true" className="size-3.5" />
+        </a>
       </footer>
     </Card>
   )

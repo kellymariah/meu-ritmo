@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
+import { urlDetalheMeta } from '@/app/rotas'
 import { cn } from '@/lib/cn'
 import type { DataISO } from '@/lib/datas'
 import { ControleEtapasDiarias } from '@/features/metas/components/ControleEtapasDiarias'
@@ -32,14 +33,25 @@ export function TarefaDoDia({ meta, registros, hoje, aoAlternar, aoDefinirEtapas
             feita ? 'border-diaria bg-diaria-suave' : 'border-borda bg-superficie',
           )}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <span className="font-medium text-texto">{meta.titulo}</span>
+              <a href={urlDetalheMeta(meta.id)} className="font-medium text-texto hover:text-marca hover:underline">
+                {meta.titulo}
+              </a>
               <SequenciaIndicador sequencia={sequencia} compacto />
             </div>
-            <span className="shrink-0 font-mono text-xs font-medium text-diaria">
-              {feitas} de {total} {unidade}
-            </span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="font-mono text-xs font-medium text-diaria">
+                {feitas} de {total} {unidade}
+              </span>
+              <a
+                href={urlDetalheMeta(meta.id)}
+                aria-label={`Abrir detalhes de ${meta.titulo}`}
+                className="-mr-2 inline-flex size-9 items-center justify-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-marca"
+              >
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </a>
+            </div>
           </div>
           <ControleEtapasDiarias
             titulo={meta.titulo}
@@ -54,32 +66,40 @@ export function TarefaDoDia({ meta, registros, hoje, aoAlternar, aoDefinirEtapas
 
   return (
     <li>
-      <label
-        htmlFor={id}
+      <div
         className={cn(
-          'flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors sm:px-4',
+          'flex min-h-16 items-center gap-2 rounded-2xl border px-3 py-2.5 transition-colors sm:px-4',
           feita ? 'border-diaria bg-diaria-suave' : 'border-borda bg-superficie hover:border-borda-forte',
         )}
       >
-        <span className="relative flex size-7 shrink-0 items-center justify-center">
-          <input
-            id={id}
-            type="checkbox"
-            checked={feita}
-            onChange={() => aoAlternar(meta.id)}
-            className="peer size-7 cursor-pointer appearance-none rounded-lg border-2 border-borda-forte bg-superficie transition-colors checked:border-diaria checked:bg-diaria"
-          />
-          <Check
-            aria-hidden="true"
-            strokeWidth={3}
-            className="pointer-events-none absolute size-4 text-white opacity-0 peer-checked:opacity-100"
-          />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          <span className="font-medium text-texto">{meta.titulo}</span>
-          <SequenciaIndicador sequencia={sequencia} compacto />
-        </span>
-      </label>
+        <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+          <span className="relative flex size-7 shrink-0 items-center justify-center">
+            <input
+              id={id}
+              type="checkbox"
+              checked={feita}
+              onChange={() => aoAlternar(meta.id)}
+              className="peer size-7 cursor-pointer appearance-none rounded-lg border-2 border-borda-forte bg-superficie transition-colors checked:border-diaria checked:bg-diaria"
+            />
+            <Check
+              aria-hidden="true"
+              strokeWidth={3}
+              className="pointer-events-none absolute size-4 text-white opacity-0 peer-checked:opacity-100"
+            />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <span className="font-medium text-texto">{meta.titulo}</span>
+            <SequenciaIndicador sequencia={sequencia} compacto />
+          </span>
+        </label>
+        <a
+          href={urlDetalheMeta(meta.id)}
+          aria-label={`Abrir detalhes de ${meta.titulo}`}
+          className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-marca"
+        >
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </a>
+      </div>
     </li>
   )
 }
