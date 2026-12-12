@@ -90,16 +90,25 @@ export function ContaPage() {
     if (modo === 'entrar') {
       const res = await entrarComEmail(emailLimpo, senha)
       setEnviando(false)
-      if (res.erro) setErro(res.erro)
+      if (res.erro) {
+        setErro(res.erro)
+      } else {
+        setSenha('')
+        setConfirmarSenha('')
+      }
     } else {
       const res = await criarContaComEmail(emailLimpo, senha)
       setEnviando(false)
       if (res.erro) {
         setErro(res.erro)
-      } else if (res.precisaConfirmarEmail) {
-        setMensagem(
-          'Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre por aqui.',
-        )
+      } else {
+        setSenha('')
+        setConfirmarSenha('')
+        if (res.precisaConfirmarEmail) {
+          setMensagem(
+            'Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre por aqui.',
+          )
+        }
       }
     }
   }
@@ -115,6 +124,11 @@ export function ContaPage() {
 
   async function aoSair() {
     setEnviando(true)
+    setEmail('')
+    setSenha('')
+    setConfirmarSenha('')
+    setErro(undefined)
+    setMensagem(undefined)
     await sair()
     setEnviando(false)
   }
