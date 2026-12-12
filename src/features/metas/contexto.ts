@@ -30,7 +30,11 @@ export interface ValorMetasContexto extends EstadoMetas {
   statusSincronizacao: StatusSincronizacao
   ultimaSincronizacao?: string
   erroSincronizacao?: string
+  conflitoSincronizacao: boolean
+  pendenciasNaoSincronizadas: boolean
   sincronizarAgora: () => Promise<void>
+  recarregarDaNuvem: () => Promise<void>
+  sobrescreverNuvem: () => Promise<void>
 }
 
 export const MetasContexto = createContext<ValorMetasContexto | null>(null)

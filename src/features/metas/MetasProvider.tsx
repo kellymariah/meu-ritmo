@@ -6,9 +6,11 @@ import { useAuth } from '@/features/conta/useAuth'
 import {
   analisarEstado,
   carregarEstado,
+  carregarMetadadosSync,
   CHAVE_STORAGE,
   limparEstado,
   salvarEstado,
+  salvarMetadadosSync,
 } from './armazenamento'
 import { MetasContexto, type DadosRegistro, type EstadoMetas as Estado } from './contexto'
 import type { NovaRevisao, Revisao } from '@/features/revisao/types'
@@ -176,6 +178,14 @@ function reducer(estado: Estado, acao: Acao): Estado {
   }
 }
 
+function mesmoInstante(a?: string, b?: string): boolean {
+  if (!a || !b) return false
+  if (a === b) return true
+  const ta = Date.parse(a)
+  const tb = Date.parse(b)
+  return Number.isFinite(ta) && Number.isFinite(tb) && ta === tb
+}
+
 export function MetasProvider({ children }: { children: ReactNode }) {
   const { usuario } = useAuth()
   const userId = usuario?.id ?? null
@@ -183,14 +193,94 @@ export function MetasProvider({ children }: { children: ReactNode }) {
   const [statusSincronizacao, setStatusSincronizacao] = useState<StatusSincronizacao>('local')
   const [ultimaSincronizacao, setUltimaSincronizacao] = useState<string>()
   const [erroSincronizacao, setErroSincronizacao] = useState<string>()
+  const [conflitoSincronizacao, setConflitoSincronizacao] = useState(false)
+  const [pendenciasNaoSincronizadas, setPendenciasNaoSincronizadas] = useState(false)
 
   const estadoRef = useRef(estado)
   estadoRef.current = estado
 
+  const estadoAnterior = useRef(estado)
   const sincronizadoExternamente = useRef(false)
   const ignorarProximoEnvio = useRef(false)
   const nuvemProntaPara = useRef<string | null>(null)
+  const baseNuvemEmRef = useRef<string | undefined>(undefined)
   const usuarioAnterior = useRef<string | null>(null)
+  const conflitoRef = useRef(conflitoSincronizacao)
+  conflitoRef.current = conflitoSincronizacao
+  const pendenciasRef = useRef(pendenciasNaoSincronizadas)
+  pendenciasRef.current = pendenciasNaoSincronizadas
+
+  const aplicarSucessoNuvem = useCallback((uid: string, atualizadoEm: string) => {
+    baseNuvemEmRef.current = atualizadoEm
+    nuvemProntaPara.current = uid
+    salvarMetadadosSync({ userId: uid, baseNuvemEm: atualizadoEm, pendente: false })
+    setPendenciasNaoSincronizadas(false)
+    setConflitoSincronizacao(false)
+    setErroSincronizacao(undefined)
+    setStatusSincronizacao('sincronizado')
+    setUltimaSincronizacao(atualizadoEm)
+  }, [])
+
+  const marcarConflito = useCallback((uid: string, baseNuvemEm?: string) => {
+    if (baseNuvemEm) baseNuvemEmRef.current = baseNuvemEm
+    nuvemProntaPara.current = uid
+    setConflitoSincronizacao(true)
+    setPendenciasNaoSincronizadas(true)
+    setStatusSincronizacao('erro')
+    setErroSincronizacao(
+      'Outro aparelho salvou alterações mais recentes na nuvem. Escolha qual versão manter.',
+    )
+  }, [])
+
+  const carregarESincronizar = useCallback(
+    async (uid: string, deveCancelar?: () => boolean) => {
+      setStatusSincronizacao('sincronizando')
+      setErroSincronizacao(undefined)
+      try {
+        const leitura = await buscarEstadoNuvem(uid)
+        if (deveCancelar?.()) return
+
+        const metaLocal = carregarMetadadosSync()
+        const temPendenciaLocal = Boolean(metaLocal && metaLocal.userId === uid && metaLocal.pendente)
+
+        if (leitura.encontrado && leitura.estado) {
+          if (temPendenciaLocal) {
+            if (mesmoInstante(leitura.atualizadoEm, metaLocal?.baseNuvemEm)) {
+              const envio = await salvarEstadoNuvem(uid, estadoRef.current, {
+                baseNuvemEm: leitura.atualizadoEm,
+              })
+              if (deveCancelar?.()) return
+              if (envio.conflito) {
+                marcarConflito(uid, leitura.atualizadoEm)
+              } else {
+                aplicarSucessoNuvem(uid, envio.atualizadoEm)
+              }
+            } else {
+              marcarConflito(uid, leitura.atualizadoEm)
+            }
+          } else {
+            ignorarProximoEnvio.current = true
+            despachar({ tipo: 'sincronizar-estado', estado: leitura.estado })
+            aplicarSucessoNuvem(uid, leitura.atualizadoEm ?? new Date().toISOString())
+          }
+          return
+        }
+
+        const envio = await salvarEstadoNuvem(uid, estadoRef.current)
+        if (deveCancelar?.()) return
+        if (envio.conflito) {
+          marcarConflito(uid)
+        } else {
+          aplicarSucessoNuvem(uid, envio.atualizadoEm)
+        }
+      } catch {
+        if (deveCancelar?.()) return
+        setStatusSincronizacao('erro')
+        setErroSincronizacao('Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.')
+      }
+    },
+    [aplicarSucessoNuvem, marcarConflito],
+  )
 
   useEffect(() => {
     if (sincronizadoExternamente.current) {
@@ -219,9 +309,12 @@ export function MetasProvider({ children }: { children: ReactNode }) {
 
     if (!userId) {
       nuvemProntaPara.current = null
+      baseNuvemEmRef.current = undefined
       setStatusSincronizacao('local')
       setUltimaSincronizacao(undefined)
       setErroSincronizacao(undefined)
+      setConflitoSincronizacao(false)
+      setPendenciasNaoSincronizadas(false)
       if (anterior) {
         limparEstado()
         sincronizadoExternamente.current = true
@@ -231,60 +324,61 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    let cancelado = false
-    setStatusSincronizacao('sincronizando')
-    setErroSincronizacao(undefined)
+    const metaLocal = carregarMetadadosSync()
+    if (metaLocal?.userId === userId) {
+      baseNuvemEmRef.current = metaLocal.baseNuvemEm
+      setPendenciasNaoSincronizadas(metaLocal.pendente)
+    } else {
+      baseNuvemEmRef.current = undefined
+      setPendenciasNaoSincronizadas(false)
+    }
 
-    buscarEstadoNuvem(userId)
-      .then(async (leitura) => {
-        if (cancelado) return
-        if (leitura.encontrado && leitura.estado) {
-          ignorarProximoEnvio.current = true
-          despachar({ tipo: 'sincronizar-estado', estado: leitura.estado })
-          nuvemProntaPara.current = userId
-          setStatusSincronizacao('sincronizado')
-          setUltimaSincronizacao(leitura.atualizadoEm ?? new Date().toISOString())
-        } else {
-          const atualizadoEm = await salvarEstadoNuvem(userId, estadoRef.current)
-          if (cancelado) return
-          nuvemProntaPara.current = userId
-          setStatusSincronizacao('sincronizado')
-          setUltimaSincronizacao(atualizadoEm)
-        }
-      })
-      .catch(() => {
-        if (cancelado) return
-        nuvemProntaPara.current = userId
-        setStatusSincronizacao('erro')
-        setErroSincronizacao('Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.')
-      })
+    let cancelado = false
+    void carregarESincronizar(userId, () => cancelado)
 
     return () => {
       cancelado = true
     }
-  }, [userId])
+  }, [userId, carregarESincronizar])
 
   useEffect(() => {
-    if (!userId || nuvemProntaPara.current !== userId) return
+    if (estadoAnterior.current === estado) return
+    estadoAnterior.current = estado
+
+    if (!userId) return
     if (ignorarProximoEnvio.current) {
       ignorarProximoEnvio.current = false
       return
     }
 
+    salvarMetadadosSync({
+      userId,
+      baseNuvemEm: baseNuvemEmRef.current,
+      pendente: true,
+    })
+    setPendenciasNaoSincronizadas(true)
+
+    if (nuvemProntaPara.current !== userId || conflitoRef.current) return
+
     let cancelado = false
     const timer = window.setTimeout(() => {
       setStatusSincronizacao('sincronizando')
       setErroSincronizacao(undefined)
-      salvarEstadoNuvem(userId, estadoRef.current)
-        .then((atualizadoEm) => {
+      salvarEstadoNuvem(userId, estadoRef.current, { baseNuvemEm: baseNuvemEmRef.current })
+        .then((envio) => {
           if (cancelado) return
-          setStatusSincronizacao('sincronizado')
-          setUltimaSincronizacao(atualizadoEm)
+          if (envio.conflito) {
+            marcarConflito(userId)
+          } else {
+            aplicarSucessoNuvem(userId, envio.atualizadoEm)
+          }
         })
         .catch(() => {
           if (cancelado) return
           setStatusSincronizacao('erro')
-          setErroSincronizacao('Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.')
+          setErroSincronizacao(
+            'Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.',
+          )
         })
     }, 600)
 
@@ -292,32 +386,92 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       cancelado = true
       window.clearTimeout(timer)
     }
-  }, [estado, userId])
+  }, [estado, userId, aplicarSucessoNuvem, marcarConflito])
 
   const sincronizarAgora = useCallback(async () => {
+    if (!userId) return
+    if (nuvemProntaPara.current !== userId || !pendenciasRef.current) {
+      await carregarESincronizar(userId)
+      return
+    }
+    setStatusSincronizacao('sincronizando')
+    setErroSincronizacao(undefined)
+    try {
+      const envio = await salvarEstadoNuvem(userId, estadoRef.current, {
+        baseNuvemEm: baseNuvemEmRef.current,
+      })
+      if (envio.conflito) {
+        marcarConflito(userId)
+      } else {
+        aplicarSucessoNuvem(userId, envio.atualizadoEm)
+      }
+    } catch {
+      setStatusSincronizacao('erro')
+      setErroSincronizacao(
+        'Não foi possível sincronizar agora. Tente novamente quando estiver online.',
+      )
+    }
+  }, [userId, carregarESincronizar, aplicarSucessoNuvem, marcarConflito])
+
+  const recarregarDaNuvem = useCallback(async () => {
     if (!userId) return
     setStatusSincronizacao('sincronizando')
     setErroSincronizacao(undefined)
     try {
-      const atualizadoEm = await salvarEstadoNuvem(userId, estadoRef.current)
-      setStatusSincronizacao('sincronizado')
-      setUltimaSincronizacao(atualizadoEm)
+      const leitura = await buscarEstadoNuvem(userId)
+      if (leitura.encontrado && leitura.estado) {
+        ignorarProximoEnvio.current = true
+        despachar({ tipo: 'sincronizar-estado', estado: leitura.estado })
+        aplicarSucessoNuvem(userId, leitura.atualizadoEm ?? new Date().toISOString())
+      } else {
+        setConflitoSincronizacao(false)
+        setStatusSincronizacao('sincronizado')
+      }
     } catch {
       setStatusSincronizacao('erro')
-      setErroSincronizacao('Não foi possível sincronizar agora. Tente novamente quando estiver online.')
+      setErroSincronizacao('Não foi possível carregar os dados da nuvem agora.')
     }
-  }, [userId])
+  }, [userId, aplicarSucessoNuvem])
+
+  const sobrescreverNuvem = useCallback(async () => {
+    if (!userId) return
+    setStatusSincronizacao('sincronizando')
+    setErroSincronizacao(undefined)
+    try {
+      const envio = await salvarEstadoNuvem(userId, estadoRef.current, { forcar: true })
+      if (!envio.conflito) {
+        aplicarSucessoNuvem(userId, envio.atualizadoEm)
+      }
+    } catch {
+      setStatusSincronizacao('erro')
+      setErroSincronizacao('Não foi possível enviar os dados deste aparelho agora.')
+    }
+  }, [userId, aplicarSucessoNuvem])
 
   useEffect(() => {
     if (!userId) return
     const aoVoltarOnline = () => {
-      if (statusSincronizacao === 'erro') {
+      if ((statusSincronizacao === 'erro' || pendenciasRef.current) && !conflitoRef.current) {
         void sincronizarAgora()
       }
     }
+    const aoFicarVisivel = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        nuvemProntaPara.current === userId &&
+        !pendenciasRef.current &&
+        !conflitoRef.current
+      ) {
+        void carregarESincronizar(userId)
+      }
+    }
     window.addEventListener('online', aoVoltarOnline)
-    return () => window.removeEventListener('online', aoVoltarOnline)
-  }, [userId, statusSincronizacao, sincronizarAgora])
+    document.addEventListener('visibilitychange', aoFicarVisivel)
+    return () => {
+      window.removeEventListener('online', aoVoltarOnline)
+      document.removeEventListener('visibilitychange', aoFicarVisivel)
+    }
+  }, [userId, statusSincronizacao, sincronizarAgora, carregarESincronizar])
 
   const adicionarMeta = useCallback((nova: NovaMeta, hoje: DataISO) => {
     const meta = { ...nova, id: gerarId('meta'), status: 'ativa', criadaEm: hoje, pausas: [] } as Meta
@@ -389,7 +543,11 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       statusSincronizacao,
       ultimaSincronizacao,
       erroSincronizacao,
+      conflitoSincronizacao,
+      pendenciasNaoSincronizadas,
       sincronizarAgora,
+      recarregarDaNuvem,
+      sobrescreverNuvem,
     }),
     [
       estado,
@@ -407,7 +565,11 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       statusSincronizacao,
       ultimaSincronizacao,
       erroSincronizacao,
+      conflitoSincronizacao,
+      pendenciasNaoSincronizadas,
       sincronizarAgora,
+      recarregarDaNuvem,
+      sobrescreverNuvem,
     ],
   )
 

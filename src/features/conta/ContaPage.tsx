@@ -36,7 +36,11 @@ export function ContaPage() {
     statusSincronizacao,
     ultimaSincronizacao,
     erroSincronizacao,
+    conflitoSincronizacao,
+    pendenciasNaoSincronizadas,
     sincronizarAgora,
+    recarregarDaNuvem,
+    sobrescreverNuvem,
   } = useMetas()
 
   const [modo, setModo] = useState<ModoFormulario>('entrar')
@@ -44,6 +48,7 @@ export function ContaPage() {
   const [senha, setSenha] = useState('')
   const [confirmarSenha, setConfirmarSenha] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false)
   const [erro, setErro] = useState<string>()
   const [mensagem, setMensagem] = useState<string>()
 
@@ -122,8 +127,14 @@ export function ContaPage() {
     if (res.erro) setErro(res.erro)
   }
 
-  async function aoSair() {
+  const temAlteracoesPendentes =
+    pendenciasNaoSincronizadas ||
+    statusSincronizacao === 'erro' ||
+    statusSincronizacao === 'sincronizando'
+
+  async function executarSaida() {
     setEnviando(true)
+    setConfirmandoSaida(false)
     setEmail('')
     setSenha('')
     setConfirmarSenha('')
@@ -131,6 +142,14 @@ export function ContaPage() {
     setMensagem(undefined)
     await sair()
     setEnviando(false)
+  }
+
+  function aoClicarSair() {
+    if (temAlteracoesPendentes) {
+      setConfirmandoSaida(true)
+      return
+    }
+    void executarSaida()
   }
 
   const horarioSync = formatarHorarioSync(ultimaSincronizacao)
@@ -205,6 +224,25 @@ export function ContaPage() {
               </p>
             )}
 
+            {conflitoSincronizacao && (
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variante="primario"
+                  disabled={statusSincronizacao === 'sincronizando'}
+                  onClick={() => void recarregarDaNuvem()}
+                >
+                  Usar versão da nuvem
+                </Button>
+                <Button
+                  variante="secundario"
+                  disabled={statusSincronizacao === 'sincronizando'}
+                  onClick={() => void sobrescreverNuvem()}
+                >
+                  Manter versão deste aparelho
+                </Button>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-3 text-xs text-texto-suave">
               <span className="font-mono">
                 {metas.length} metas · {registros.length} registros · {revisoes.length} revisões
@@ -216,16 +254,53 @@ export function ContaPage() {
               <Button
                 variante="secundario"
                 disabled={statusSincronizacao === 'sincronizando'}
-                onClick={() => void sincronizarAgora()}
+                onClick={() => {
+                  setConfirmandoSaida(false)
+                  void sincronizarAgora()
+                }}
               >
                 <RefreshCw aria-hidden="true" className="size-4" />
                 Sincronizar agora
               </Button>
-              <Button variante="fantasma" disabled={enviando} onClick={() => void aoSair()}>
+              <Button variante="fantasma" disabled={enviando} onClick={aoClicarSair}>
                 <LogOut aria-hidden="true" className="size-4" />
                 Sair da conta
               </Button>
             </div>
+
+            {confirmandoSaida && temAlteracoesPendentes && (
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-xl border border-borda-forte bg-fundo p-3.5"
+              >
+                <p className="text-sm text-texto">
+                  Há alterações neste aparelho que ainda não chegaram à nuvem. Sair agora vai
+                  descartar essas alterações locais.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variante="primario"
+                    disabled={statusSincronizacao === 'sincronizando'}
+                    onClick={() => {
+                      setConfirmandoSaida(false)
+                      void sincronizarAgora()
+                    }}
+                  >
+                    Tentar sincronizar
+                  </Button>
+                  <Button
+                    variante="secundario"
+                    disabled={enviando}
+                    onClick={() => void executarSaida()}
+                  >
+                    Sair e descartar
+                  </Button>
+                  <Button variante="fantasma" onClick={() => setConfirmandoSaida(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <p className="text-xs text-texto-suave">
               Seus dados continuam salvos na nuvem. Ao sair, este aparelho volta ao modo local para
