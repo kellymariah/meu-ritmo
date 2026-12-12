@@ -53,7 +53,14 @@ export function RevisaoPage() {
     setFuncionou(revisaoExistente?.funcionou ?? '')
     setAjustar(revisaoExistente?.ajustar ?? '')
     setErro(undefined)
-  }, [periodo, intervalo.inicio, revisaoExistente?.id])
+  }, [
+    periodo,
+    intervalo.inicio,
+    revisaoExistente?.id,
+    revisaoExistente?.sentimento,
+    revisaoExistente?.funcionou,
+    revisaoExistente?.ajustar,
+  ])
 
   useEffect(() => {
     setAviso(undefined)
