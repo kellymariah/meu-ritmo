@@ -17,6 +17,7 @@ export interface ValorAuthContexto {
   entrarComGoogle: () => Promise<ResultadoAuth>
   enviarRecuperacaoSenha: (email: string) => Promise<ResultadoAuth>
   sair: () => Promise<void>
+  excluirConta: () => Promise<ResultadoAuth>
 }
 
 export const AuthContexto = createContext<ValorAuthContexto | null>(null)
