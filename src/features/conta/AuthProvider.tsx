@@ -106,6 +106,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }, [])
 
+  const excluirConta = useCallback(async (): Promise<ResultadoAuth> => {
+    if (!supabase) return { erro: 'Sincronização em nuvem ainda não configurada.' }
+    const { error } = await supabase.rpc('excluir_minha_conta')
+    if (error) {
+      if (error.message.toLowerCase().includes('could not find the function')) {
+        return {
+          erro: 'A função de exclusão de conta ainda não foi habilitada no banco de dados.',
+        }
+      }
+      return {
+        erro: 'Não foi possível excluir a conta agora. Verifique sua conexão e tente novamente.',
+      }
+    }
+    await supabase.auth.signOut({ scope: 'local' })
+    setUsuario(null)
+    return {}
+  }, [])
+
   const valor = useMemo(
     () => ({
       configurado: supabaseConfigurado,
@@ -116,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       entrarComGoogle,
       enviarRecuperacaoSenha,
       sair,
+      excluirConta,
     }),
     [
       carregando,
@@ -125,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       entrarComGoogle,
       enviarRecuperacaoSenha,
       sair,
+      excluirConta,
     ],
   )
 

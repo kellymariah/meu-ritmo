@@ -5,6 +5,7 @@ const PRECACHE_URLS = self.__PRECACHE_URLS__ || ['./']
 const CACHE_VERSION = self.__CACHE_VERSION__ || 'dev'
 const CACHE_NAME = `meu-ritmo-shell-${CACHE_VERSION}`
 const SHELL_URL = new URL('./', self.location).href
+const INDEX_URL = new URL('./index.html', self.location).href
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,16 +38,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Navegação: rede primeiro, com o shell em cache como alternativa offline.
+  // Navegação: rede primeiro, sem sobrescrever o shell do app com páginas estáticas (ex.: privacidade.html).
   if (request.mode === 'navigate') {
+    const cleanUrl = `${url.origin}${url.pathname}`
+    const isAppShell = cleanUrl === SHELL_URL || cleanUrl === INDEX_URL
+    const cacheKey = isAppShell ? SHELL_URL : cleanUrl
+
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(SHELL_URL, copy))
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy))
+          }
           return response
         })
-        .catch(() => caches.match(SHELL_URL)),
+        .catch(() =>
+          caches.match(cacheKey).then((cached) => cached || caches.match(SHELL_URL)),
+        ),
     )
     return
   }

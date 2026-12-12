@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Cloud, CloudOff, LogOut, Mail, RefreshCw, ShieldCheck, UserRound } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, Mail, RefreshCw, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { Badge, Button, Card, TextField } from '@/components/ui'
 import { useMetas } from '@/features/metas/useMetas'
 import { useAuth } from './useAuth'
@@ -28,6 +28,7 @@ export function ContaPage() {
     entrarComGoogle,
     enviarRecuperacaoSenha,
     sair,
+    excluirConta,
   } = useAuth()
   const {
     metas,
@@ -49,6 +50,8 @@ export function ContaPage() {
   const [confirmarSenha, setConfirmarSenha] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [confirmandoSaida, setConfirmandoSaida] = useState(false)
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string>()
   const [erro, setErro] = useState<string>()
   const [mensagem, setMensagem] = useState<string>()
 
@@ -135,6 +138,8 @@ export function ContaPage() {
   async function executarSaida() {
     setEnviando(true)
     setConfirmandoSaida(false)
+    setConfirmandoExclusao(false)
+    setErroExclusao(undefined)
     setEmail('')
     setSenha('')
     setConfirmarSenha('')
@@ -142,6 +147,24 @@ export function ContaPage() {
     setMensagem(undefined)
     await sair()
     setEnviando(false)
+  }
+
+  async function executarExclusaoConta() {
+    setEnviando(true)
+    setErroExclusao(undefined)
+    const res = await excluirConta()
+    setEnviando(false)
+    if (res.erro) {
+      setErroExclusao(res.erro)
+      return
+    }
+    setConfirmandoExclusao(false)
+    setConfirmandoSaida(false)
+    setEmail('')
+    setSenha('')
+    setConfirmarSenha('')
+    setErro(undefined)
+    setMensagem('Sua conta e seus dados foram excluídos permanentemente.')
   }
 
   function aoClicarSair() {
@@ -306,6 +329,63 @@ export function ContaPage() {
               Seus dados continuam salvos na nuvem. Ao sair, este aparelho volta ao modo local para
               manter sua privacidade.
             </p>
+          </Card>
+
+          <Card className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-base font-bold text-texto">Excluir conta e dados</h2>
+                <p className="text-xs text-texto-suave">
+                  Remove sua conta e apaga permanentemente suas metas, registros e revisões da nuvem
+                  e deste aparelho.
+                </p>
+              </div>
+              {!confirmandoExclusao && (
+                <Button
+                  variante="fantasma"
+                  disabled={enviando}
+                  onClick={() => {
+                    setConfirmandoExclusao(true)
+                    setErroExclusao(undefined)
+                  }}
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  Excluir conta
+                </Button>
+              )}
+            </div>
+
+            {confirmandoExclusao && (
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-xl border border-borda-forte bg-fundo p-3.5"
+              >
+                <p className="text-sm text-texto">
+                  Esta ação é permanente e não pode ser desfeita. Deseja excluir sua conta e todos os
+                  seus dados agora?
+                </p>
+                {erroExclusao && <p className="text-sm font-medium text-erro">{erroExclusao}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variante="primario"
+                    disabled={enviando}
+                    onClick={() => void executarExclusaoConta()}
+                  >
+                    {enviando ? 'Excluindo…' : 'Confirmar exclusão'}
+                  </Button>
+                  <Button
+                    variante="fantasma"
+                    disabled={enviando}
+                    onClick={() => {
+                      setConfirmandoExclusao(false)
+                      setErroExclusao(undefined)
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
           </Card>
         </div>
       ) : (
@@ -480,6 +560,15 @@ export function ContaPage() {
           </Card>
         </div>
       )}
+
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-borda pt-4 text-xs text-texto-suave">
+        <a href="./privacidade.html" className="hover:text-texto hover:underline">
+          Política de Privacidade
+        </a>
+        <a href="./excluir-conta.html" className="hover:text-texto hover:underline">
+          Exclusão de conta e dados
+        </a>
+      </footer>
     </div>
   )
 }

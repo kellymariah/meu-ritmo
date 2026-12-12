@@ -1,20 +1,37 @@
 {
   "name": "Meu Ritmo",
   "short_name": "Meu Ritmo",
-  "description": "Acompanhe suas metas pessoais no seu ritmo.",
+  "description": "Acompanhe suas metas pessoais no seu ritmo, sem culpa e com recomeços leves.",
   "lang": "pt-BR",
   "dir": "ltr",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#F7F3EC",
   "theme_color": "#1E5E55",
-  "categories": ["lifestyle", "productivity"],
+  "categories": ["lifestyle", "productivity", "health"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nova meta",
+      "short_name": "Nova meta",
+      "description": "Criar uma nova meta pessoal",
+      "url": "./#/nova",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Revisão",
+      "short_name": "Revisão",
+      "description": "Ver resumo semanal e mensal das metas",
+      "url": "./#/revisao",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

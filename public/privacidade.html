@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E5E55" />
+    <title>Política de Privacidade · Meu Ritmo</title>
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --fundo: #f7f3ec;
+        --superficie: #ffffff;
+        --texto: #1f2421;
+        --suave: #525c57;
+        --marca: #1e5e55;
+        --borda: #e4ddd0;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--fundo);
+        color: var(--texto);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.65;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      .card {
+        background: var(--superficie);
+        border: 1px solid var(--borda);
+        border-radius: 20px;
+        padding: 28px 24px;
+      }
+      h1, h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        line-height: 1.25;
+      }
+      h1 { margin: 0 0 8px; font-size: 1.85rem; }
+      h2 { margin: 28px 0 8px; font-size: 1.2rem; }
+      p, li { color: var(--suave); }
+      ul { padding-left: 20px; }
+      a { color: var(--marca); font-weight: 600; }
+      .meta { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.85rem; color: var(--suave); margin-bottom: 20px; }
+      .voltar { display: inline-block; margin-bottom: 16px; text-decoration: none; }
+      .voltar:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="voltar" href="./">← Voltar para o Meu Ritmo</a>
+      <article class="card">
+        <h1>Política de Privacidade</h1>
+        <p class="meta">Meu Ritmo · Última atualização: dezembro de 2026</p>
+
+        <p>
+          O aplicativo <strong>Meu Ritmo</strong> foi criado para ajudar você a acompanhar metas
+          pessoais com respeito à sua privacidade. Esta página explica quais dados são usados,
+          como são armazenados e como você pode excluí-los a qualquer momento.
+        </p>
+
+        <h2>1. Dados armazenados</h2>
+        <ul>
+          <li>
+            <strong>Uso sem conta (modo local):</strong> suas metas, registros de progresso e
+            revisões ficam salvos apenas no armazenamento local (<code>localStorage</code>) do seu
+            próprio navegador ou aparelho. Nenhum dado é enviado para servidores externos.
+          </li>
+          <li>
+            <strong>Uso com conta (opcional):</strong> se você optar por criar uma conta com e-mail
+            e senha ou com o Google, armazenamos seu endereço de e-mail e o conteúdo das suas metas,
+            registros e revisões para permitir a sincronização entre aparelhos.
+          </li>
+        </ul>
+
+        <h2>2. Como os dados são usados</h2>
+        <p>
+          Os dados são usados exclusivamente para exibir seu acompanhamento, autenticar seu acesso
+          e sincronizar suas informações entre dispositivos. Não exibimos anúncios, não vendemos
+          dados e não compartilhamos suas metas com terceiros para fins comerciais ou publicitários.
+        </p>
+
+        <h2>3. Armazenamento e segurança</h2>
+        <p>
+          Quando você usa uma conta, os dados são transmitidos por conexão criptografada (HTTPS) e
+          armazenados na infraestrutura do <strong>Supabase</strong> (PostgreSQL), com controle de
+          acesso em nível de linha (Row Level Security) para que cada conta acesse apenas os
+          próprios registros.
+        </p>
+
+        <h2>4. Exclusão de conta e dados</h2>
+        <p>
+          Você pode excluir sua conta e apagar permanentemente todos os seus dados a qualquer
+          momento diretamente pelo aplicativo em <a href="./#/conta">Conta → Excluir conta</a>, ou
+          seguir as instruções na página de
+          <a href="./excluir-conta.html">Exclusão de conta e dados</a>.
+        </p>
+
+        <h2>5. Contato</h2>
+        <p>
+          Em caso de dúvidas sobre privacidade ou solicitação relacionada aos seus dados, entre em
+          contato pelo e-mail <a href="mailto:kellymariahb@gmail.com">kellymariahb@gmail.com</a>.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>
