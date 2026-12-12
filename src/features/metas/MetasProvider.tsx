@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { somarDias, type DataISO } from '@/lib/datas'
-import { analisarEstado, carregarEstado, CHAVE_STORAGE, salvarEstado } from './armazenamento'
+import type { StatusSincronizacao } from '@/features/conta/contexto'
+import { buscarEstadoNuvem, salvarEstadoNuvem } from '@/features/conta/sincronizacao'
+import { useAuth } from '@/features/conta/useAuth'
+import {
+  analisarEstado,
+  carregarEstado,
+  CHAVE_STORAGE,
+  limparEstado,
+  salvarEstado,
+} from './armazenamento'
 import { MetasContexto, type DadosRegistro, type EstadoMetas as Estado } from './contexto'
 import type { NovaRevisao, Revisao } from '@/features/revisao/types'
 import type { Meta, NovaMeta, Registro } from './types'
@@ -168,8 +177,20 @@ function reducer(estado: Estado, acao: Acao): Estado {
 }
 
 export function MetasProvider({ children }: { children: ReactNode }) {
+  const { usuario } = useAuth()
+  const userId = usuario?.id ?? null
   const [estado, despachar] = useReducer(reducer, undefined, carregarEstado)
+  const [statusSincronizacao, setStatusSincronizacao] = useState<StatusSincronizacao>('local')
+  const [ultimaSincronizacao, setUltimaSincronizacao] = useState<string>()
+  const [erroSincronizacao, setErroSincronizacao] = useState<string>()
+
+  const estadoRef = useRef(estado)
+  estadoRef.current = estado
+
   const sincronizadoExternamente = useRef(false)
+  const ignorarProximoEnvio = useRef(false)
+  const nuvemProntaPara = useRef<string | null>(null)
+  const usuarioAnterior = useRef<string | null>(null)
 
   useEffect(() => {
     if (sincronizadoExternamente.current) {
@@ -185,11 +206,118 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       const novoEstado = analisarEstado(evento.newValue)
       if (!novoEstado) return
       sincronizadoExternamente.current = true
+      ignorarProximoEnvio.current = true
       despachar({ tipo: 'sincronizar-estado', estado: novoEstado })
     }
     window.addEventListener('storage', aoMudarStorage)
     return () => window.removeEventListener('storage', aoMudarStorage)
   }, [])
+
+  useEffect(() => {
+    const anterior = usuarioAnterior.current
+    usuarioAnterior.current = userId
+
+    if (!userId) {
+      nuvemProntaPara.current = null
+      setStatusSincronizacao('local')
+      setUltimaSincronizacao(undefined)
+      setErroSincronizacao(undefined)
+      if (anterior) {
+        limparEstado()
+        sincronizadoExternamente.current = true
+        ignorarProximoEnvio.current = true
+        despachar({ tipo: 'sincronizar-estado', estado: carregarEstado() })
+      }
+      return
+    }
+
+    let cancelado = false
+    setStatusSincronizacao('sincronizando')
+    setErroSincronizacao(undefined)
+
+    buscarEstadoNuvem(userId)
+      .then(async (leitura) => {
+        if (cancelado) return
+        if (leitura.encontrado && leitura.estado) {
+          ignorarProximoEnvio.current = true
+          despachar({ tipo: 'sincronizar-estado', estado: leitura.estado })
+          nuvemProntaPara.current = userId
+          setStatusSincronizacao('sincronizado')
+          setUltimaSincronizacao(leitura.atualizadoEm ?? new Date().toISOString())
+        } else {
+          const atualizadoEm = await salvarEstadoNuvem(userId, estadoRef.current)
+          if (cancelado) return
+          nuvemProntaPara.current = userId
+          setStatusSincronizacao('sincronizado')
+          setUltimaSincronizacao(atualizadoEm)
+        }
+      })
+      .catch(() => {
+        if (cancelado) return
+        nuvemProntaPara.current = userId
+        setStatusSincronizacao('erro')
+        setErroSincronizacao('Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.')
+      })
+
+    return () => {
+      cancelado = true
+    }
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId || nuvemProntaPara.current !== userId) return
+    if (ignorarProximoEnvio.current) {
+      ignorarProximoEnvio.current = false
+      return
+    }
+
+    let cancelado = false
+    const timer = window.setTimeout(() => {
+      setStatusSincronizacao('sincronizando')
+      setErroSincronizacao(undefined)
+      salvarEstadoNuvem(userId, estadoRef.current)
+        .then((atualizadoEm) => {
+          if (cancelado) return
+          setStatusSincronizacao('sincronizado')
+          setUltimaSincronizacao(atualizadoEm)
+        })
+        .catch(() => {
+          if (cancelado) return
+          setStatusSincronizacao('erro')
+          setErroSincronizacao('Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.')
+        })
+    }, 600)
+
+    return () => {
+      cancelado = true
+      window.clearTimeout(timer)
+    }
+  }, [estado, userId])
+
+  const sincronizarAgora = useCallback(async () => {
+    if (!userId) return
+    setStatusSincronizacao('sincronizando')
+    setErroSincronizacao(undefined)
+    try {
+      const atualizadoEm = await salvarEstadoNuvem(userId, estadoRef.current)
+      setStatusSincronizacao('sincronizado')
+      setUltimaSincronizacao(atualizadoEm)
+    } catch {
+      setStatusSincronizacao('erro')
+      setErroSincronizacao('Não foi possível sincronizar agora. Tente novamente quando estiver online.')
+    }
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId) return
+    const aoVoltarOnline = () => {
+      if (statusSincronizacao === 'erro') {
+        void sincronizarAgora()
+      }
+    }
+    window.addEventListener('online', aoVoltarOnline)
+    return () => window.removeEventListener('online', aoVoltarOnline)
+  }, [userId, statusSincronizacao, sincronizarAgora])
 
   const adicionarMeta = useCallback((nova: NovaMeta, hoje: DataISO) => {
     const meta = { ...nova, id: gerarId('meta'), status: 'ativa', criadaEm: hoje, pausas: [] } as Meta
@@ -258,6 +386,10 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       excluirRegistro,
       salvarRevisao,
       excluirRevisao,
+      statusSincronizacao,
+      ultimaSincronizacao,
+      erroSincronizacao,
+      sincronizarAgora,
     }),
     [
       estado,
@@ -272,6 +404,10 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       excluirRegistro,
       salvarRevisao,
       excluirRevisao,
+      statusSincronizacao,
+      ultimaSincronizacao,
+      erroSincronizacao,
+      sincronizarAgora,
     ],
   )
 

@@ -9,6 +9,7 @@ export type RotaAtual =
   | { pagina: 'revisao' }
   | { pagina: 'nova-meta' }
   | { pagina: 'detalhe-meta'; metaId: string }
+  | { pagina: 'conta' }
 
 export interface ItemNavegacao {
   rota: Rota
@@ -28,12 +29,14 @@ export function urlDetalheMeta(metaId: string): string {
   return `#/metas/${encodeURIComponent(metaId)}`
 }
 
-export function rotaNavegacao(atual: RotaAtual): Rota {
-  return atual.pagina === 'detalhe-meta' ? 'metas' : atual.pagina
+export function rotaNavegacao(atual: RotaAtual): Rota | 'conta' {
+  if (atual.pagina === 'detalhe-meta') return 'metas'
+  return atual.pagina
 }
 
 function rotaAtual(): RotaAtual {
   const hash = window.location.hash || '#/'
+  if (hash === '#/conta') return { pagina: 'conta' }
   if (hash.startsWith('#/metas/')) {
     const bruto = hash.slice('#/metas/'.length)
     if (bruto) {

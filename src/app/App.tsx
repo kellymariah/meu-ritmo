@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { AuthProvider } from '@/features/conta/AuthProvider'
+import { ContaPage } from '@/features/conta/ContaPage'
 import { InicioPage } from '@/features/inicio/InicioPage'
 import { MetaDetalhePage } from '@/features/metas/MetaDetalhePage'
 import { MetasPage } from '@/features/metas/MetasPage'
@@ -14,6 +16,7 @@ const TITULOS: Record<RotaAtual['pagina'], string> = {
   revisao: 'Revisão · Meu Ritmo',
   'nova-meta': 'Nova meta · Meu Ritmo',
   'detalhe-meta': 'Detalhes da meta · Meu Ritmo',
+  conta: 'Conta · Meu Ritmo',
 }
 
 export function App() {
@@ -36,33 +39,36 @@ export function App() {
   }, [chaveRota, rota.pagina])
 
   return (
-    <MetasProvider>
-      <AppLayout rota={rotaNavegacao(rota)}>
-        {rota.pagina === 'inicio' && (
-          <InicioPage aviso={aviso?.destino === 'inicio' ? aviso.texto : undefined} />
-        )}
-        {rota.pagina === 'metas' && (
-          <MetasPage aviso={aviso?.destino === 'metas' ? aviso.texto : undefined} />
-        )}
-        {rota.pagina === 'revisao' && <RevisaoPage />}
-        {rota.pagina === 'detalhe-meta' && (
-          <MetaDetalhePage
-            metaId={rota.metaId}
-            aoExcluir={(titulo) => {
-              setAviso({ destino: 'metas', texto: `Meta “${titulo}” excluída.` })
-              navegar('metas')
-            }}
-          />
-        )}
-        {rota.pagina === 'nova-meta' && (
-          <NovaMetaPage
-            aoCriar={(meta) => {
-              setAviso({ destino: 'inicio', texto: `Meta “${meta.titulo}” criada.` })
-              navegar('inicio')
-            }}
-          />
-        )}
-      </AppLayout>
-    </MetasProvider>
+    <AuthProvider>
+      <MetasProvider>
+        <AppLayout rota={rotaNavegacao(rota)}>
+          {rota.pagina === 'inicio' && (
+            <InicioPage aviso={aviso?.destino === 'inicio' ? aviso.texto : undefined} />
+          )}
+          {rota.pagina === 'metas' && (
+            <MetasPage aviso={aviso?.destino === 'metas' ? aviso.texto : undefined} />
+          )}
+          {rota.pagina === 'revisao' && <RevisaoPage />}
+          {rota.pagina === 'conta' && <ContaPage />}
+          {rota.pagina === 'detalhe-meta' && (
+            <MetaDetalhePage
+              metaId={rota.metaId}
+              aoExcluir={(titulo) => {
+                setAviso({ destino: 'metas', texto: `Meta “${titulo}” excluída.` })
+                navegar('metas')
+              }}
+            />
+          )}
+          {rota.pagina === 'nova-meta' && (
+            <NovaMetaPage
+              aoCriar={(meta) => {
+                setAviso({ destino: 'inicio', texto: `Meta “${meta.titulo}” criada.` })
+                navegar('inicio')
+              }}
+            />
+          )}
+        </AppLayout>
+      </MetasProvider>
+    </AuthProvider>
   )
 }
