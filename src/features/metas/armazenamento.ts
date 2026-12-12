@@ -3,17 +3,19 @@ import type { EstadoMetas } from './contexto'
 
 export const CHAVE_STORAGE = 'meu-ritmo:v1'
 
-function ehEstadoValido(valor: unknown): valor is EstadoMetas {
-  if (!valor || typeof valor !== 'object') return false
-  const candidato = valor as Partial<EstadoMetas>
-  return Array.isArray(candidato.metas) && Array.isArray(candidato.registros)
-}
-
 export function analisarEstado(texto: string | null): EstadoMetas | null {
   if (!texto) return null
   try {
     const dados: unknown = JSON.parse(texto)
-    return ehEstadoValido(dados) ? dados : null
+    if (!dados || typeof dados !== 'object') return null
+    const candidato = dados as Partial<EstadoMetas>
+    if (!Array.isArray(candidato.metas) || !Array.isArray(candidato.registros)) return null
+    if (candidato.revisoes !== undefined && !Array.isArray(candidato.revisoes)) return null
+    return {
+      metas: candidato.metas,
+      registros: candidato.registros,
+      revisoes: candidato.revisoes ?? [],
+    }
   } catch {
     return null
   }
@@ -26,7 +28,7 @@ export function carregarEstado(): EstadoMetas {
   } catch {
     // Storage indisponível (ex.: navegação privada).
   }
-  return criarDadosFicticios()
+  return { ...criarDadosFicticios(), revisoes: [] }
 }
 
 export function salvarEstado(estado: EstadoMetas): void {

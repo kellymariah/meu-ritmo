@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Home, ListChecks, PlusCircle, type LucideIcon } from 'lucide-react'
+import { CalendarCheck2, Home, ListChecks, PlusCircle, type LucideIcon } from 'lucide-react'
 
-export type Rota = 'inicio' | 'metas' | 'nova-meta'
+export type Rota = 'inicio' | 'metas' | 'revisao' | 'nova-meta'
 
 export type RotaAtual =
   | { pagina: 'inicio' }
   | { pagina: 'metas' }
+  | { pagina: 'revisao' }
   | { pagina: 'nova-meta' }
   | { pagina: 'detalhe-meta'; metaId: string }
 
@@ -19,6 +20,7 @@ export interface ItemNavegacao {
 export const NAVEGACAO: ItemNavegacao[] = [
   { rota: 'inicio', href: '#/', rotulo: 'Início', Icone: Home },
   { rota: 'metas', href: '#/metas', rotulo: 'Metas', Icone: ListChecks },
+  { rota: 'revisao', href: '#/revisao', rotulo: 'Revisão', Icone: CalendarCheck2 },
   { rota: 'nova-meta', href: '#/nova', rotulo: 'Nova meta', Icone: PlusCircle },
 ]
 

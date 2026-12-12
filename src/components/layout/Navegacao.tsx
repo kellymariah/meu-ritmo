@@ -10,7 +10,7 @@ export function Navegacao({ rota, variante }: NavegacaoProps) {
   const inferior = variante === 'inferior'
   return (
     <nav aria-label="Navegação principal">
-      <ul className={cn(inferior ? 'mx-auto grid max-w-md grid-cols-3' : 'flex flex-col gap-1')}>
+      <ul className={cn(inferior ? 'mx-auto grid max-w-md grid-cols-4' : 'flex flex-col gap-1')}>
         {NAVEGACAO.map(({ rota: destino, href, rotulo, Icone }) => {
           const ativo = destino === rota
           return (
