@@ -206,7 +206,7 @@ export function MetasProvider({ children }: { children: ReactNode }) {
   const estadoAnterior = useRef(estado)
   const versaoLocalRef = useRef(0)
   const versaoSincronizadaRef = useRef(0)
-  const envioEmAndamentoRef = useRef(false)
+  const envioEmAndamentoGeracaoRef = useRef<number | null>(null)
   const timerEnvioRef = useRef<number | undefined>(undefined)
 
   const sincronizadoExternamente = useRef(false)
@@ -254,8 +254,8 @@ export function MetasProvider({ children }: { children: ReactNode }) {
 
   const enviarFilaParaNuvem = useCallback(
     async (uid: string, geracao: number) => {
-      if (envioEmAndamentoRef.current || conflitoRef.current) return
-      envioEmAndamentoRef.current = true
+      if (envioEmAndamentoGeracaoRef.current === geracao || conflitoRef.current) return
+      envioEmAndamentoGeracaoRef.current = geracao
       try {
         while (
           sessaoValida(uid, geracao) &&
@@ -285,7 +285,9 @@ export function MetasProvider({ children }: { children: ReactNode }) {
           'Sem conexão com a nuvem. Suas alterações seguem salvas neste aparelho.',
         )
       } finally {
-        envioEmAndamentoRef.current = false
+        if (envioEmAndamentoGeracaoRef.current === geracao) {
+          envioEmAndamentoGeracaoRef.current = null
+        }
       }
     },
     [sessaoValida, marcarConflito, registrarBaseNuvem],
@@ -310,6 +312,7 @@ export function MetasProvider({ children }: { children: ReactNode }) {
             if (mesmoInstante(leitura.atualizadoEm, metaLocal?.baseNuvemEm)) {
               baseNuvemEmRef.current = leitura.atualizadoEm
               nuvemProntaPara.current = uid
+              pendenciasRef.current = true
               await enviarFilaParaNuvem(uid, geracao)
             } else {
               marcarConflito(uid)
