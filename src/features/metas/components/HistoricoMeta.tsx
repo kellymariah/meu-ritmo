@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { Card, IconButton } from '@/components/ui'
 import { somarDias, type DataISO } from '@/lib/datas'
-import { formatarComUnidade, formatarDataCurta, formatarMoedaRegistro } from '@/lib/formatar'
+import { formatarComUnidadeRegistro, formatarDataCurta, formatarMoedaRegistro } from '@/lib/formatar'
 import type { Meta, Registro } from '../types'
 
 interface HistoricoMetaProps {
@@ -22,7 +22,7 @@ function rotuloData(data: DataISO, hoje: DataISO): string {
 function descreverRegistro(meta: Meta, registro: Registro): string {
   switch (meta.tipo) {
     case 'quantitativa':
-      return registro.valor !== undefined ? formatarComUnidade(registro.valor, meta.unidade) : 'Registro'
+      return registro.valor !== undefined ? formatarComUnidadeRegistro(registro.valor, meta.unidade) : 'Registro'
     case 'frequencia':
       return registro.duracaoMinutos ? `Sessão · ${registro.duracaoMinutos} min` : 'Sessão registrada'
     case 'financeira':
