@@ -8,19 +8,40 @@ const moeda = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 0,
 })
 
+const moedaComCentavos = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'BRL',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
 const numero = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
+const numeroRegistro = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 4 })
 
 export function formatarMoeda(valor: number): string {
   return moeda.format(valor)
+}
+
+export function formatarMoedaRegistro(valor: number): string {
+  return Number.isInteger(valor) ? moeda.format(valor) : moedaComCentavos.format(valor)
 }
 
 export function formatarNumero(valor: number): string {
   return numero.format(valor)
 }
 
+export function formatarNumeroInput(valor: number): string {
+  return String(valor).replace('.', ',')
+}
+
 export function formatarComUnidade(valor: number, unidade: string): string {
   if (unidade.trim().toUpperCase() === 'R$') return formatarMoeda(valor)
   return `${formatarNumero(valor)} ${unidade}`.trim()
+}
+
+export function formatarComUnidadeRegistro(valor: number, unidade: string): string {
+  if (unidade.trim().toUpperCase() === 'R$') return formatarMoedaRegistro(valor)
+  return `${numeroRegistro.format(valor)} ${unidade}`.trim()
 }
 
 export function formatarDataCurta(data: DataISO): string {

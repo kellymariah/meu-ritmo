@@ -6,11 +6,14 @@ import type { Meta, NovaMeta, Registro } from './types'
 
 type Acao =
   | { tipo: 'adicionar-meta'; meta: Meta }
+  | { tipo: 'editar-meta'; metaId: string; atualizacao: NovaMeta }
+  | { tipo: 'excluir-meta'; metaId: string }
   | { tipo: 'alternar-pausa'; metaId: string; hoje: DataISO }
   | { tipo: 'alternar-tarefa'; metaId: string; hoje: DataISO; registroId: string }
   | { tipo: 'definir-etapas-tarefa'; metaId: string; hoje: DataISO; quantidade: number; registroId: string }
   | { tipo: 'registrar-progresso'; metaId: string; hoje: DataISO; registroId: string; dados?: DadosRegistro }
   | { tipo: 'desfazer-ultimo-registro'; metaId: string; hoje: DataISO }
+  | { tipo: 'excluir-registro'; registroId: string }
   | { tipo: 'sincronizar-estado'; estado: Estado }
 
 let sequencialId = 0
@@ -55,6 +58,28 @@ function reducer(estado: Estado, acao: Acao): Estado {
   switch (acao.tipo) {
     case 'adicionar-meta':
       return { ...estado, metas: [...estado.metas, acao.meta] }
+
+    case 'editar-meta': {
+      const atual = estado.metas.find((m) => m.id === acao.metaId)
+      if (!atual || atual.tipo !== acao.atualizacao.tipo) return estado
+      const atualizada = {
+        ...acao.atualizacao,
+        id: atual.id,
+        status: atual.status,
+        criadaEm: atual.criadaEm,
+        pausas: atual.pausas,
+      } as Meta
+      return {
+        ...estado,
+        metas: estado.metas.map((m) => (m.id === acao.metaId ? atualizada : m)),
+      }
+    }
+
+    case 'excluir-meta':
+      return {
+        metas: estado.metas.filter((m) => m.id !== acao.metaId),
+        registros: estado.registros.filter((r) => r.metaId !== acao.metaId),
+      }
 
     case 'alternar-pausa':
       return {
@@ -107,6 +132,12 @@ function reducer(estado: Estado, acao: Acao): Estado {
       return { ...estado, registros }
     }
 
+    case 'excluir-registro':
+      return {
+        ...estado,
+        registros: estado.registros.filter((r) => r.id !== acao.registroId),
+      }
+
     case 'sincronizar-estado':
       return acao.estado
   }
@@ -142,6 +173,14 @@ export function MetasProvider({ children }: { children: ReactNode }) {
     return meta
   }, [])
 
+  const editarMeta = useCallback((metaId: string, atualizacao: NovaMeta) => {
+    despachar({ tipo: 'editar-meta', metaId, atualizacao })
+  }, [])
+
+  const excluirMeta = useCallback((metaId: string) => {
+    despachar({ tipo: 'excluir-meta', metaId })
+  }, [])
+
   const alternarPausaMeta = useCallback((metaId: string, hoje: DataISO) => {
     despachar({ tipo: 'alternar-pausa', metaId, hoje })
   }, [])
@@ -168,24 +207,34 @@ export function MetasProvider({ children }: { children: ReactNode }) {
     despachar({ tipo: 'desfazer-ultimo-registro', metaId, hoje })
   }, [])
 
+  const excluirRegistro = useCallback((registroId: string) => {
+    despachar({ tipo: 'excluir-registro', registroId })
+  }, [])
+
   const valor = useMemo(
     () => ({
       ...estado,
       adicionarMeta,
+      editarMeta,
+      excluirMeta,
       alternarPausa: alternarPausaMeta,
       alternarTarefa,
       definirEtapasTarefa,
       registrarProgresso,
       desfazerUltimoRegistro,
+      excluirRegistro,
     }),
     [
       estado,
       adicionarMeta,
+      editarMeta,
+      excluirMeta,
       alternarPausaMeta,
       alternarTarefa,
       definirEtapasTarefa,
       registrarProgresso,
       desfazerUltimoRegistro,
+      excluirRegistro,
     ],
   )
 

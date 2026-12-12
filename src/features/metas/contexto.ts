@@ -14,11 +14,14 @@ export interface DadosRegistro {
 
 export interface ValorMetasContexto extends EstadoMetas {
   adicionarMeta: (nova: NovaMeta, hoje: DataISO) => Meta
+  editarMeta: (metaId: string, atualizacao: NovaMeta) => void
+  excluirMeta: (metaId: string) => void
   alternarPausa: (metaId: string, hoje: DataISO) => void
   alternarTarefa: (metaId: string, hoje: DataISO) => void
   definirEtapasTarefa: (metaId: string, hoje: DataISO, quantidade: number) => void
   registrarProgresso: (metaId: string, hoje: DataISO, dados?: DadosRegistro) => void
   desfazerUltimoRegistro: (metaId: string, hoje: DataISO) => void
+  excluirRegistro: (registroId: string) => void
 }
 
 export const MetasContexto = createContext<ValorMetasContexto | null>(null)

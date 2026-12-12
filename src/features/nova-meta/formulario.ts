@@ -1,6 +1,6 @@
 import type { DataISO } from '@/lib/datas'
-import { lerNumero } from '@/lib/formatar'
-import type { NovaMeta, Periodo, TipoMeta } from '@/features/metas/types'
+import { formatarNumeroInput, lerNumero } from '@/lib/formatar'
+import type { Meta, NovaMeta, Periodo, TipoMeta } from '@/features/metas/types'
 
 export interface CamposFormulario {
   titulo: string
@@ -38,7 +38,49 @@ export const CAMPOS_INICIAIS: CamposFormulario = {
 
 export { lerNumero }
 
-export function validar(tipo: TipoMeta, c: CamposFormulario, hoje: DataISO): Erros {
+export function camposDeMeta(meta: Meta): CamposFormulario {
+  switch (meta.tipo) {
+    case 'quantitativa':
+      return {
+        ...CAMPOS_INICIAIS,
+        titulo: meta.titulo,
+        unidade: meta.unidade,
+        valorInicial: formatarNumeroInput(meta.valorInicial),
+        valorAlvo: formatarNumeroInput(meta.valorAlvo),
+        prazo: meta.prazo,
+      }
+    case 'frequencia':
+      return {
+        ...CAMPOS_INICIAIS,
+        titulo: meta.titulo,
+        vezes: String(meta.vezes),
+        periodoFrequencia: meta.periodo,
+        duracaoMinutos: meta.duracaoMinutos !== undefined ? formatarNumeroInput(meta.duracaoMinutos) : '',
+      }
+    case 'financeira':
+      return {
+        ...CAMPOS_INICIAIS,
+        titulo: meta.titulo,
+        categoria: meta.categoria,
+        limite: formatarNumeroInput(meta.limite),
+        periodoFinanceiro: meta.periodo,
+      }
+    case 'diaria':
+      return {
+        ...CAMPOS_INICIAIS,
+        titulo: meta.titulo,
+        etapasDiaria: meta.divisao ? String(meta.divisao.total) : '',
+        unidadeEtapa: meta.divisao ? meta.divisao.unidade : '',
+      }
+  }
+}
+
+export function validar(
+  tipo: TipoMeta,
+  c: CamposFormulario,
+  hoje: DataISO,
+  modo: 'criar' | 'editar' = 'criar',
+): Erros {
   const erros: Erros = {}
   if (!c.titulo.trim()) erros.titulo = 'Dê um nome para a meta.'
 
@@ -50,7 +92,7 @@ export function validar(tipo: TipoMeta, c: CamposFormulario, hoje: DataISO): Err
     if (alvo === undefined) erros.valorAlvo = 'Informe um número.'
     else if (inicial !== undefined && alvo === inicial) erros.valorAlvo = 'O alvo precisa ser diferente do valor atual.'
     if (!c.prazo) erros.prazo = 'Escolha uma data.'
-    else if (c.prazo <= hoje) erros.prazo = 'Escolha uma data a partir de amanhã.'
+    else if (modo === 'criar' && c.prazo <= hoje) erros.prazo = 'Escolha uma data a partir de amanhã.'
   }
 
   if (tipo === 'frequencia') {
