@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import { serviceWorkerPrecache } from './vite/service-worker-precache.ts'
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss(), serviceWorkerPrecache()],
   resolve: {
     alias: {
