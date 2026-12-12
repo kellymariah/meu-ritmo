@@ -47,9 +47,17 @@ export interface MetaFinanceira extends MetaBase {
   periodo: Periodo
 }
 
+export interface DivisaoDiaria {
+  total: number
+  /** Ex.: "copos", "páginas", "vezes". */
+  unidade: string
+}
+
 /** Tarefa do dia: zera à meia-noite, sem acumular pendências. */
 export interface MetaDiaria extends MetaBase {
   tipo: 'diaria'
+  /** Opcional: divide a tarefa em etapas marcáveis no dia (ex.: 8 copos). */
+  divisao?: DivisaoDiaria
 }
 
 export type Meta = MetaQuantitativa | MetaFrequencia | MetaFinanceira | MetaDiaria
@@ -62,7 +70,7 @@ export interface Registro {
   data: DataISO
   /**
    * Quantitativa: valor medido na data (ex.: saldo guardado).
-   * Financeira: valor gasto. Frequência e diária não usam.
+   * Financeira: valor gasto. Diária com divisão: etapas concluídas no dia.
    */
   valor?: number
   duracaoMinutos?: number

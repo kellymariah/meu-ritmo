@@ -7,6 +7,7 @@ import {
 } from '@/lib/formatar'
 import { NOME_PERIODO } from '../tipos'
 import type { Meta, Registro } from '../types'
+import { etapasFeitasNoDia } from './diaria'
 import { intervaloDe, registrosNoIntervalo, somaValores } from './periodos'
 
 export interface Progresso {
@@ -68,7 +69,20 @@ export function calcularProgresso(meta: Meta, registros: Registro[], hoje: DataI
     }
 
     case 'diaria': {
-      const feita = daMeta.some((r) => r.data === hoje)
+      const doDia = daMeta.filter((r) => r.data === hoje)
+      if (meta.divisao) {
+        const feitas = etapasFeitasNoDia(meta, doDia)
+        const { total, unidade } = meta.divisao
+        return {
+          fracao: limitar(feitas / total),
+          resumo:
+            feitas >= total
+              ? `Feita hoje (${total} de ${total} ${unidade})`
+              : `${feitas} de ${total} ${unidade} hoje`,
+          detalhe: 'zera à meia-noite',
+        }
+      }
+      const feita = doDia.length > 0
       return {
         fracao: feita ? 1 : 0,
         resumo: feita ? 'Feita hoje' : 'Para hoje',

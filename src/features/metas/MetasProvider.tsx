@@ -1,13 +1,17 @@
-import { useCallback, useMemo, useReducer, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { somarDias, type DataISO } from '@/lib/datas'
-import { criarDadosFicticios } from './dados-ficticios'
-import { MetasContexto, type EstadoMetas as Estado } from './contexto'
-import type { Meta, NovaMeta } from './types'
+import { analisarEstado, carregarEstado, CHAVE_STORAGE, salvarEstado } from './armazenamento'
+import { MetasContexto, type DadosRegistro, type EstadoMetas as Estado } from './contexto'
+import type { Meta, NovaMeta, Registro } from './types'
 
 type Acao =
   | { tipo: 'adicionar-meta'; meta: Meta }
   | { tipo: 'alternar-pausa'; metaId: string; hoje: DataISO }
   | { tipo: 'alternar-tarefa'; metaId: string; hoje: DataISO; registroId: string }
+  | { tipo: 'definir-etapas-tarefa'; metaId: string; hoje: DataISO; quantidade: number; registroId: string }
+  | { tipo: 'registrar-progresso'; metaId: string; hoje: DataISO; registroId: string; dados?: DadosRegistro }
+  | { tipo: 'desfazer-ultimo-registro'; metaId: string; hoje: DataISO }
+  | { tipo: 'sincronizar-estado'; estado: Estado }
 
 let sequencialId = 0
 function gerarId(prefixo: string): string {
@@ -23,6 +27,28 @@ function alternarPausa(meta: Meta, hoje: DataISO): Meta {
     .map((p) => (p.fim ? p : { ...p, fim: ontem }))
     .filter((p) => p.fim === undefined || p.inicio <= p.fim)
   return { ...meta, status: 'ativa', pausas }
+}
+
+function criarRegistro(meta: Meta, id: string, hoje: DataISO, dados?: DadosRegistro): Registro | null {
+  switch (meta.tipo) {
+    case 'quantitativa':
+      if (dados?.valor === undefined || !Number.isFinite(dados.valor)) return null
+      return { id, metaId: meta.id, data: hoje, valor: dados.valor }
+    case 'frequencia': {
+      const duracao = dados?.duracaoMinutos ?? meta.duracaoMinutos
+      return {
+        id,
+        metaId: meta.id,
+        data: hoje,
+        ...(duracao !== undefined ? { duracaoMinutos: duracao } : {}),
+      }
+    }
+    case 'financeira':
+      if (dados?.valor === undefined || !Number.isFinite(dados.valor) || dados.valor <= 0) return null
+      return { id, metaId: meta.id, data: hoje, valor: dados.valor }
+    case 'diaria':
+      return { id, metaId: meta.id, data: hoje }
+  }
 }
 
 function reducer(estado: Estado, acao: Acao): Estado {
@@ -46,11 +72,69 @@ function reducer(estado: Estado, acao: Acao): Estado {
         : [...estado.registros, { id: acao.registroId, metaId: acao.metaId, data: acao.hoje }]
       return { ...estado, registros }
     }
+
+    case 'definir-etapas-tarefa': {
+      const meta = estado.metas.find((m) => m.id === acao.metaId)
+      if (!meta || meta.tipo !== 'diaria' || meta.status === 'pausada' || !meta.divisao) return estado
+      const quantidade = Math.min(meta.divisao.total, Math.max(0, Math.round(acao.quantidade)))
+      const semHoje = estado.registros.filter((r) => !(r.metaId === acao.metaId && r.data === acao.hoje))
+      const registros =
+        quantidade === 0
+          ? semHoje
+          : [...semHoje, { id: acao.registroId, metaId: acao.metaId, data: acao.hoje, valor: quantidade }]
+      return { ...estado, registros }
+    }
+
+    case 'registrar-progresso': {
+      const meta = estado.metas.find((m) => m.id === acao.metaId)
+      if (!meta || meta.status === 'pausada') return estado
+      const registro = criarRegistro(meta, acao.registroId, acao.hoje, acao.dados)
+      if (!registro) return estado
+      return { ...estado, registros: [...estado.registros, registro] }
+    }
+
+    case 'desfazer-ultimo-registro': {
+      let indice = -1
+      for (let i = estado.registros.length - 1; i >= 0; i--) {
+        const r = estado.registros[i]
+        if (r.metaId === acao.metaId && r.data === acao.hoje) {
+          indice = i
+          break
+        }
+      }
+      if (indice === -1) return estado
+      const registros = [...estado.registros.slice(0, indice), ...estado.registros.slice(indice + 1)]
+      return { ...estado, registros }
+    }
+
+    case 'sincronizar-estado':
+      return acao.estado
   }
 }
 
 export function MetasProvider({ children }: { children: ReactNode }) {
-  const [estado, despachar] = useReducer(reducer, undefined, criarDadosFicticios)
+  const [estado, despachar] = useReducer(reducer, undefined, carregarEstado)
+  const sincronizadoExternamente = useRef(false)
+
+  useEffect(() => {
+    if (sincronizadoExternamente.current) {
+      sincronizadoExternamente.current = false
+      return
+    }
+    salvarEstado(estado)
+  }, [estado])
+
+  useEffect(() => {
+    function aoMudarStorage(evento: StorageEvent) {
+      if (evento.key !== CHAVE_STORAGE) return
+      const novoEstado = analisarEstado(evento.newValue)
+      if (!novoEstado) return
+      sincronizadoExternamente.current = true
+      despachar({ tipo: 'sincronizar-estado', estado: novoEstado })
+    }
+    window.addEventListener('storage', aoMudarStorage)
+    return () => window.removeEventListener('storage', aoMudarStorage)
+  }, [])
 
   const adicionarMeta = useCallback((nova: NovaMeta, hoje: DataISO) => {
     const meta = { ...nova, id: gerarId('meta'), status: 'ativa', criadaEm: hoje, pausas: [] } as Meta
@@ -66,9 +150,43 @@ export function MetasProvider({ children }: { children: ReactNode }) {
     despachar({ tipo: 'alternar-tarefa', metaId, hoje, registroId: gerarId('registro') })
   }, [])
 
+  const definirEtapasTarefa = useCallback((metaId: string, hoje: DataISO, quantidade: number) => {
+    despachar({
+      tipo: 'definir-etapas-tarefa',
+      metaId,
+      hoje,
+      quantidade,
+      registroId: gerarId('registro'),
+    })
+  }, [])
+
+  const registrarProgresso = useCallback((metaId: string, hoje: DataISO, dados?: DadosRegistro) => {
+    despachar({ tipo: 'registrar-progresso', metaId, hoje, registroId: gerarId('registro'), dados })
+  }, [])
+
+  const desfazerUltimoRegistro = useCallback((metaId: string, hoje: DataISO) => {
+    despachar({ tipo: 'desfazer-ultimo-registro', metaId, hoje })
+  }, [])
+
   const valor = useMemo(
-    () => ({ ...estado, adicionarMeta, alternarPausa: alternarPausaMeta, alternarTarefa }),
-    [estado, adicionarMeta, alternarPausaMeta, alternarTarefa],
+    () => ({
+      ...estado,
+      adicionarMeta,
+      alternarPausa: alternarPausaMeta,
+      alternarTarefa,
+      definirEtapasTarefa,
+      registrarProgresso,
+      desfazerUltimoRegistro,
+    }),
+    [
+      estado,
+      adicionarMeta,
+      alternarPausaMeta,
+      alternarTarefa,
+      definirEtapasTarefa,
+      registrarProgresso,
+      desfazerUltimoRegistro,
+    ],
   )
 
   return <MetasContexto.Provider value={valor}>{children}</MetasContexto.Provider>

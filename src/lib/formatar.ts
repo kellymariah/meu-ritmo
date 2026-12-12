@@ -38,3 +38,16 @@ export function formatarDataLonga(data: DataISO): string {
 export function plural(n: number, singular: string, pluralForma: string): string {
   return `${formatarNumero(n)} ${n === 1 ? singular : pluralForma}`
 }
+
+/** Aceita "1.250,50", "1.250", "1250,5" e "1250.5". */
+export function lerNumero(texto: string): number | undefined {
+  const limpo = texto.trim().replace(/\s/g, '')
+  if (!limpo) return undefined
+  const normalizado = limpo.includes(',')
+    ? limpo.replace(/\./g, '').replace(',', '.')
+    : /^-?\d{1,3}(\.\d{3})+$/.test(limpo)
+      ? limpo.replace(/\./g, '')
+      : limpo
+  const n = Number(normalizado)
+  return Number.isFinite(n) ? n : undefined
+}

@@ -76,6 +76,7 @@ export function criarDadosFicticios(hoje: DataISO = hojeISO()): { metas: Meta[];
       status: 'ativa',
       criadaEm: somarDias(hoje, -30),
       pausas: [],
+      divisao: { total: 8, unidade: 'copos' },
     },
     {
       id: 'leitura',
@@ -115,7 +116,7 @@ export function criarDadosFicticios(hoje: DataISO = hojeISO()): { metas: Meta[];
   for (let d = 12; d >= 1; d--) registrar('cama', somarDias(hoje, -d))
 
   // Água: houve uma sequência que terminou há alguns dias, para mostrar o recomeço.
-  for (let d = 9; d >= 3; d--) registrar('agua', somarDias(hoje, -d))
+  for (let d = 9; d >= 3; d--) registrar('agua', somarDias(hoje, -d), { valor: 8 })
 
   // Leitura: 5 dias seguidos, incluindo hoje.
   for (let d = 4; d >= 0; d--) registrar('leitura', somarDias(hoje, -d))

@@ -1,7 +1,9 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { DataISO } from '@/lib/datas'
+import { ControleEtapasDiarias } from '@/features/metas/components/ControleEtapasDiarias'
 import { SequenciaIndicador } from '@/features/metas/components/SequenciaIndicador'
+import { diariaConcluidaNoDia, etapasFeitasNoDia } from '@/features/metas/logica/diaria'
 import { calcularSequencia } from '@/features/metas/logica/sequencia'
 import type { MetaDiaria, Registro } from '@/features/metas/types'
 
@@ -10,12 +12,45 @@ interface TarefaDoDiaProps {
   registros: Registro[]
   hoje: DataISO
   aoAlternar: (metaId: string) => void
+  aoDefinirEtapas: (metaId: string, quantidade: number) => void
 }
 
-export function TarefaDoDia({ meta, registros, hoje, aoAlternar }: TarefaDoDiaProps) {
-  const feita = registros.some((r) => r.metaId === meta.id && r.data === hoje)
+export function TarefaDoDia({ meta, registros, hoje, aoAlternar, aoDefinirEtapas }: TarefaDoDiaProps) {
+  const registrosDoDia = registros.filter((r) => r.metaId === meta.id && r.data === hoje)
+  const feita = diariaConcluidaNoDia(meta, registrosDoDia)
   const sequencia = calcularSequencia(meta, registros, hoje)
   const id = `tarefa-${meta.id}`
+
+  if (meta.divisao) {
+    const feitas = etapasFeitasNoDia(meta, registrosDoDia)
+    const { total, unidade } = meta.divisao
+    return (
+      <li>
+        <div
+          className={cn(
+            'flex flex-col gap-3 rounded-2xl border px-3 py-3 transition-colors sm:px-4',
+            feita ? 'border-diaria bg-diaria-suave' : 'border-borda bg-superficie',
+          )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+              <span className="font-medium text-texto">{meta.titulo}</span>
+              <SequenciaIndicador sequencia={sequencia} compacto />
+            </div>
+            <span className="shrink-0 font-mono text-xs font-medium text-diaria">
+              {feitas} de {total} {unidade}
+            </span>
+          </div>
+          <ControleEtapasDiarias
+            titulo={meta.titulo}
+            divisao={meta.divisao}
+            feitas={feitas}
+            aoDefinir={(quantidade) => aoDefinirEtapas(meta.id, quantidade)}
+          />
+        </div>
+      </li>
+    )
+  }
 
   return (
     <li>

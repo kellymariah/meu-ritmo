@@ -1,5 +1,6 @@
 import type { DataISO } from '@/lib/datas'
 import type { Meta, Registro } from '../types'
+import { diariaConcluidaNoDia } from './diaria'
 import {
   estaPausadaEm,
   intervaloAnterior,
@@ -41,6 +42,7 @@ function unidadeDa(meta: Meta): Unidade {
 function cumpriu(meta: Meta, doPeriodo: Registro[]): boolean {
   switch (meta.tipo) {
     case 'diaria':
+      return diariaConcluidaNoDia(meta, doPeriodo)
     case 'quantitativa':
       return doPeriodo.length > 0
     case 'frequencia':

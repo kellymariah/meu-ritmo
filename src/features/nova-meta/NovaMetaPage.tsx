@@ -142,10 +142,35 @@ export function NovaMetaPage({ aoCriar }: { aoCriar: (meta: Meta) => void }) {
             )}
 
             {tipo === 'diaria' && (
-              <p className="flex gap-2 rounded-xl bg-diaria-suave p-3 text-sm text-diaria">
-                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                A tarefa aparece no bloco Hoje e zera à meia-noite. Dias sem marcar não viram pendência.
-              </p>
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <TextField
+                    rotulo="Dividir em etapas no dia"
+                    dica="Opcional · ex.: 8 copos para 2 litros de água"
+                    inputMode="numeric"
+                    placeholder="Ex.: 8"
+                    {...campo('etapasDiaria')}
+                  />
+                  <TextField
+                    rotulo="Nome da etapa"
+                    dica="Opcional · padrão: etapas"
+                    list="sugestoes-etapa"
+                    autoComplete="off"
+                    maxLength={16}
+                    placeholder="Ex.: copos"
+                    {...campo('unidadeEtapa')}
+                  />
+                  <datalist id="sugestoes-etapa">
+                    {['copos', 'vezes', 'páginas', 'blocos'].map((u) => (
+                      <option key={u} value={u} />
+                    ))}
+                  </datalist>
+                </div>
+                <p className="flex gap-2 rounded-xl bg-diaria-suave p-3 text-sm text-diaria">
+                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  A tarefa aparece no bloco Hoje e zera à meia-noite. Dias sem marcar não viram pendência.
+                </p>
+              </div>
             )}
 
             <p className="font-mono text-xs text-texto-suave">Você pode pausar a meta quando quiser.</p>

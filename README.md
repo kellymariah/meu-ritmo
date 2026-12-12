@@ -2,7 +2,7 @@
 
 PWA para acompanhar metas pessoais no seu ritmo: quantitativas com prazo, de frequência, financeiras por categoria e tarefas diárias.
 
-Esta é a base do projeto: sem backend, com dados fictícios em memória (recarregar a página restaura os dados de exemplo).
+Os dados são salvos localmente no navegador (`localStorage`), iniciando com exemplos no primeiro acesso.
 
 ## Como rodar
 
