@@ -168,19 +168,31 @@ function resumirMeta(
       const inicioEfetivo = meta.criadaEm > intervalo.inicio ? meta.criadaEm : intervalo.inicio
       const fimEfetivo = intervalo.fim > hoje ? hoje : intervalo.fim
       const totalDias = fimEfetivo >= inicioEfetivo ? diasEntre(inicioEfetivo, fimEfetivo) + 1 : 0
+      let diasAtivos = 0
       let diasConcluidos = 0
       for (let i = 0; i < totalDias; i++) {
         const dia = somarDias(inicioEfetivo, i)
+        if (estaPausadaEm(meta, { inicio: dia, fim: dia }, hoje)) continue
+        diasAtivos++
         const doDia = registrosDoPeriodo.filter((r) => r.data === dia)
         if (diariaConcluidaNoDia(meta, doDia)) diasConcluidos++
+      }
+      if (diasAtivos === 0) {
+        return {
+          meta,
+          pausada,
+          fracao: null,
+          resumo: pausada ? 'Em pausa neste ciclo' : 'Sem dias ativos neste ciclo',
+          detalhe: meta.divisao ? `${meta.divisao.total} ${meta.divisao.unidade} por dia` : 'Tarefa diária',
+        }
       }
       return {
         meta,
         pausada,
-        fracao: totalDias > 0 ? limitar(diasConcluidos / totalDias) : 0,
-        resumo: `${diasConcluidos} de ${totalDias} ${totalDias === 1 ? 'dia concluído' : 'dias concluídos'}`,
+        fracao: limitar(diasConcluidos / diasAtivos),
+        resumo: `${diasConcluidos} de ${diasAtivos} ${diasAtivos === 1 ? 'dia concluído' : 'dias concluídos'}`,
         detalhe: pausada
-          ? 'Em pausa neste ciclo'
+          ? 'Teve dias em pausa neste ciclo'
           : meta.divisao
             ? `${meta.divisao.total} ${meta.divisao.unidade} por dia`
             : 'Tarefa diária',
