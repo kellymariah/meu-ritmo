@@ -2,7 +2,7 @@ import { NAVEGACAO, type Rota } from '@/app/rotas'
 import { cn } from '@/lib/cn'
 
 interface NavegacaoProps {
-  rota: Rota
+  rota: Rota | 'conta'
   variante: 'inferior' | 'lateral'
 }
 
