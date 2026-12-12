@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } f
 import { somarDias, type DataISO } from '@/lib/datas'
 import { analisarEstado, carregarEstado, CHAVE_STORAGE, salvarEstado } from './armazenamento'
 import { MetasContexto, type DadosRegistro, type EstadoMetas as Estado } from './contexto'
+import type { NovaRevisao, Revisao } from '@/features/revisao/types'
 import type { Meta, NovaMeta, Registro } from './types'
 
 type Acao =
@@ -14,6 +15,8 @@ type Acao =
   | { tipo: 'registrar-progresso'; metaId: string; hoje: DataISO; registroId: string; dados?: DadosRegistro }
   | { tipo: 'desfazer-ultimo-registro'; metaId: string; hoje: DataISO }
   | { tipo: 'excluir-registro'; registroId: string }
+  | { tipo: 'salvar-revisao'; revisao: Revisao }
+  | { tipo: 'excluir-revisao'; revisaoId: string }
   | { tipo: 'sincronizar-estado'; estado: Estado }
 
 let sequencialId = 0
@@ -77,6 +80,7 @@ function reducer(estado: Estado, acao: Acao): Estado {
 
     case 'excluir-meta':
       return {
+        ...estado,
         metas: estado.metas.filter((m) => m.id !== acao.metaId),
         registros: estado.registros.filter((r) => r.metaId !== acao.metaId),
       }
@@ -136,6 +140,26 @@ function reducer(estado: Estado, acao: Acao): Estado {
       return {
         ...estado,
         registros: estado.registros.filter((r) => r.id !== acao.registroId),
+      }
+
+    case 'salvar-revisao': {
+      const existente = estado.revisoes.find(
+        (r) => r.periodo === acao.revisao.periodo && r.inicio === acao.revisao.inicio,
+      )
+      const revisoes = existente
+        ? estado.revisoes.map((r) =>
+            r.id === existente.id
+              ? { ...acao.revisao, id: existente.id, criadaEm: existente.criadaEm }
+              : r,
+          )
+        : [...estado.revisoes, acao.revisao]
+      return { ...estado, revisoes }
+    }
+
+    case 'excluir-revisao':
+      return {
+        ...estado,
+        revisoes: estado.revisoes.filter((r) => r.id !== acao.revisaoId),
       }
 
     case 'sincronizar-estado':
@@ -211,6 +235,15 @@ export function MetasProvider({ children }: { children: ReactNode }) {
     despachar({ tipo: 'excluir-registro', registroId })
   }, [])
 
+  const salvarRevisao = useCallback((nova: NovaRevisao, hoje: DataISO) => {
+    const revisao: Revisao = { ...nova, id: gerarId('revisao'), criadaEm: hoje }
+    despachar({ tipo: 'salvar-revisao', revisao })
+  }, [])
+
+  const excluirRevisao = useCallback((revisaoId: string) => {
+    despachar({ tipo: 'excluir-revisao', revisaoId })
+  }, [])
+
   const valor = useMemo(
     () => ({
       ...estado,
@@ -223,6 +256,8 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       registrarProgresso,
       desfazerUltimoRegistro,
       excluirRegistro,
+      salvarRevisao,
+      excluirRevisao,
     }),
     [
       estado,
@@ -235,6 +270,8 @@ export function MetasProvider({ children }: { children: ReactNode }) {
       registrarProgresso,
       desfazerUltimoRegistro,
       excluirRegistro,
+      salvarRevisao,
+      excluirRevisao,
     ],
   )
 

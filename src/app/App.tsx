@@ -5,11 +5,13 @@ import { MetaDetalhePage } from '@/features/metas/MetaDetalhePage'
 import { MetasPage } from '@/features/metas/MetasPage'
 import { MetasProvider } from '@/features/metas/MetasProvider'
 import { NovaMetaPage } from '@/features/nova-meta/NovaMetaPage'
+import { RevisaoPage } from '@/features/revisao/RevisaoPage'
 import { navegar, rotaNavegacao, useRota, type RotaAtual } from './rotas'
 
 const TITULOS: Record<RotaAtual['pagina'], string> = {
   inicio: 'Meu Ritmo',
   metas: 'Suas metas · Meu Ritmo',
+  revisao: 'Revisão · Meu Ritmo',
   'nova-meta': 'Nova meta · Meu Ritmo',
   'detalhe-meta': 'Detalhes da meta · Meu Ritmo',
 }
@@ -42,6 +44,7 @@ export function App() {
         {rota.pagina === 'metas' && (
           <MetasPage aviso={aviso?.destino === 'metas' ? aviso.texto : undefined} />
         )}
+        {rota.pagina === 'revisao' && <RevisaoPage />}
         {rota.pagina === 'detalhe-meta' && (
           <MetaDetalhePage
             metaId={rota.metaId}

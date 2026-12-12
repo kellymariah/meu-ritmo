@@ -1,10 +1,12 @@
 import { createContext } from 'react'
 import type { DataISO } from '@/lib/datas'
+import type { NovaRevisao, Revisao } from '@/features/revisao/types'
 import type { Meta, NovaMeta, Registro } from './types'
 
 export interface EstadoMetas {
   metas: Meta[]
   registros: Registro[]
+  revisoes: Revisao[]
 }
 
 export interface DadosRegistro {
@@ -22,6 +24,8 @@ export interface ValorMetasContexto extends EstadoMetas {
   registrarProgresso: (metaId: string, hoje: DataISO, dados?: DadosRegistro) => void
   desfazerUltimoRegistro: (metaId: string, hoje: DataISO) => void
   excluirRegistro: (registroId: string) => void
+  salvarRevisao: (nova: NovaRevisao, hoje: DataISO) => void
+  excluirRevisao: (revisaoId: string) => void
 }
 
 export const MetasContexto = createContext<ValorMetasContexto | null>(null)
