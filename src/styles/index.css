@@ -142,16 +142,17 @@ html[data-texto='extra'] {
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
     }
   }
 
   html[data-movimento='reduzido'] *,
   html[data-movimento='reduzido'] *::before,
   html[data-movimento='reduzido'] *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
