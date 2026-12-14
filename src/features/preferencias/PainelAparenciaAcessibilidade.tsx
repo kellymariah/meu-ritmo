@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Contrast, Monitor, Moon, Sparkles, Sun, Type } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/cn'
@@ -95,6 +95,26 @@ export function PainelAparenciaAcessibilidade() {
     setAnuncio(`Tamanho do texto alterado para ${rotulo}.`)
   }
 
+  function navegarRadios<T>(
+    e: KeyboardEvent<HTMLButtonElement>,
+    indiceAtual: number,
+    opcoes: readonly { valor: T; rotulo: string }[],
+    aoEscolher: (valor: T, rotulo: string) => void,
+  ) {
+    let delta = 0
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') delta = 1
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') delta = -1
+    else return
+
+    e.preventDefault()
+    const proximoIndice = (indiceAtual + delta + opcoes.length) % opcoes.length
+    const proximo = opcoes[proximoIndice]
+    aoEscolher(proximo.valor, proximo.rotulo)
+    const grupo = e.currentTarget.parentElement
+    const botoes = grupo?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    botoes?.[proximoIndice]?.focus()
+  }
+
   return (
     <Card aria-labelledby="titulo-aparencia" className="flex flex-col gap-5">
       <div>
@@ -115,7 +135,7 @@ export function PainelAparenciaAcessibilidade() {
           aria-labelledby="rotulo-tema"
           className="grid grid-cols-3 gap-1.5 rounded-2xl border border-borda bg-fundo/60 p-1"
         >
-          {OPCOES_TEMA.map(({ valor, rotulo, Icone }) => {
+          {OPCOES_TEMA.map(({ valor, rotulo, Icone }, indice) => {
             const ativo = tema === valor
             return (
               <button
@@ -123,7 +143,9 @@ export function PainelAparenciaAcessibilidade() {
                 type="button"
                 role="radio"
                 aria-checked={ativo}
+                tabIndex={ativo ? 0 : -1}
                 onClick={() => escolherTema(valor, rotulo)}
+                onKeyDown={(e) => navegarRadios(e, indice, OPCOES_TEMA, escolherTema)}
                 className={cn(
                   'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors sm:text-sm',
                   ativo
@@ -149,7 +171,7 @@ export function PainelAparenciaAcessibilidade() {
           aria-labelledby="rotulo-tamanho-texto"
           className="grid grid-cols-3 gap-1.5 rounded-2xl border border-borda bg-fundo/60 p-1"
         >
-          {OPCOES_TEXTO.map(({ valor, rotulo }) => {
+          {OPCOES_TEXTO.map(({ valor, rotulo }, indice) => {
             const ativo = tamanhoTexto === valor
             return (
               <button
@@ -157,7 +179,9 @@ export function PainelAparenciaAcessibilidade() {
                 type="button"
                 role="radio"
                 aria-checked={ativo}
+                tabIndex={ativo ? 0 : -1}
                 onClick={() => escolherTexto(valor, rotulo)}
+                onKeyDown={(e) => navegarRadios(e, indice, OPCOES_TEXTO, escolherTexto)}
                 className={cn(
                   'inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-xs font-semibold transition-colors sm:text-sm',
                   ativo
