@@ -139,7 +139,7 @@ export function RevisaoPage() {
                 onClick={() => trocarPeriodo(opcao.valor)}
                 className={cn(
                   'min-h-10 rounded-full px-5 text-sm font-semibold transition-colors',
-                  ativo ? 'bg-marca text-white' : 'text-texto-suave hover:text-texto',
+                  ativo ? 'bg-marca text-sobre-marca' : 'text-texto-suave hover:text-texto',
                 )}
               >
                 {opcao.rotulo}

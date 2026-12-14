@@ -12,6 +12,31 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Meu Ritmo</title>
+    <script>
+      ;(function () {
+        try {
+          var bruto = localStorage.getItem('meu-ritmo:preferencias:v1')
+          var p = bruto ? JSON.parse(bruto) : {}
+          var escuroSistema =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var tema =
+            p.tema === 'claro' || p.tema === 'escuro'
+              ? p.tema
+              : escuroSistema
+                ? 'escuro'
+                : 'claro'
+          var r = document.documentElement
+          r.dataset.tema = tema
+          r.dataset.texto =
+            p.tamanhoTexto === 'grande' || p.tamanhoTexto === 'extra' ? p.tamanhoTexto : 'padrao'
+          r.dataset.contraste = p.altoContraste ? 'alto' : 'padrao'
+          r.dataset.movimento = p.reduzirAnimacoes ? 'reduzido' : 'padrao'
+          r.style.colorScheme = tema === 'escuro' ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta && tema === 'escuro') meta.setAttribute('content', '#121817')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

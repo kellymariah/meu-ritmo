@@ -62,7 +62,7 @@ export function ControleEtapasDiarias({ titulo, divisao, feitas, aoDefinir }: Co
             className={cn(
               'inline-flex size-9 items-center justify-center rounded-xl border text-xs font-semibold transition-colors',
               marcada
-                ? 'border-diaria bg-diaria text-white'
+                ? 'border-diaria bg-diaria text-sobre-marca'
                 : 'border-borda-forte bg-superficie text-texto hover:bg-fundo',
             )}
           >

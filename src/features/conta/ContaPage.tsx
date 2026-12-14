@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Cloud, CloudOff, LogOut, Mail, RefreshCw, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { Badge, Button, Card, TextField } from '@/components/ui'
 import { useMetas } from '@/features/metas/useMetas'
+import { PainelAparenciaAcessibilidade } from '@/features/preferencias/PainelAparenciaAcessibilidade'
 import { useAuth } from './useAuth'
 
 type ModoFormulario = 'entrar' | 'criar' | 'recuperar'
@@ -534,7 +535,7 @@ export function ContaPage() {
                 <button
                   type="button"
                   onClick={() => trocarModo('entrar')}
-                  className="text-sm font-medium text-marca hover:underline"
+                  className="min-h-11 px-3 text-sm font-medium text-marca hover:underline"
                 >
                   Voltar para entrar
                 </button>
@@ -542,7 +543,7 @@ export function ContaPage() {
                 <button
                   type="button"
                   onClick={() => trocarModo('recuperar')}
-                  className="text-sm font-medium text-texto-suave hover:text-texto hover:underline"
+                  className="min-h-11 px-3 text-sm font-medium text-texto-suave hover:text-texto hover:underline"
                 >
                   Esqueci minha senha
                 </button>
@@ -560,6 +561,8 @@ export function ContaPage() {
           </Card>
         </div>
       )}
+
+      <PainelAparenciaAcessibilidade />
 
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-borda pt-4 text-xs text-texto-suave">
         <a href="./privacidade.html" className="hover:text-texto hover:underline">

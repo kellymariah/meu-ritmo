@@ -38,7 +38,7 @@ export function MetasPage({ aviso }: { aviso?: string }) {
         </div>
         <a
           href="#/nova"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-marca px-5 text-sm font-semibold text-white hover:bg-marca-escura"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-marca px-5 text-sm font-semibold text-sobre-marca hover:bg-marca-escura"
         >
           <Plus aria-hidden="true" className="size-4" />
           Nova meta

@@ -71,7 +71,7 @@ export function MetaDetalhePage({ metaId, aoExcluir }: MetaDetalhePageProps) {
           </p>
           <a
             href="#/metas"
-            className="inline-flex min-h-11 items-center rounded-full bg-marca px-5 text-sm font-semibold text-white hover:bg-marca-escura"
+            className="inline-flex min-h-11 items-center rounded-full bg-marca px-5 text-sm font-semibold text-sobre-marca hover:bg-marca-escura"
           >
             Ver suas metas
           </a>
@@ -238,7 +238,7 @@ export function MetaDetalhePage({ metaId, aoExcluir }: MetaDetalhePageProps) {
             </Button>
             <Button
               onClick={confirmarExclusao}
-              className="bg-frequencia text-white hover:opacity-90"
+              className="bg-frequencia text-sobre-marca hover:opacity-90"
             >
               Excluir meta
             </Button>
