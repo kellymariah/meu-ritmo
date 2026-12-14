@@ -84,7 +84,7 @@ export function TarefaDoDia({ meta, registros, hoje, aoAlternar, aoDefinirEtapas
             <Check
               aria-hidden="true"
               strokeWidth={3}
-              className="pointer-events-none absolute size-4 text-white opacity-0 peer-checked:opacity-100"
+              className="pointer-events-none absolute size-4 text-sobre-marca opacity-0 peer-checked:opacity-100"
             />
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start gap-1">

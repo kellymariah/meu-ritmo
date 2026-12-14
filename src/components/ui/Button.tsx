@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 type Variante = 'primario' | 'secundario' | 'fantasma'
 
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-marca text-white hover:bg-marca-escura',
+  primario: 'bg-marca text-sobre-marca hover:bg-marca-escura',
   secundario: 'border border-borda-forte bg-superficie text-texto hover:bg-fundo',
   fantasma: 'text-texto-suave hover:bg-fundo hover:text-texto',
 }

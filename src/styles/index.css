@@ -3,7 +3,8 @@
 /*
  * Tokens de design do Meu Ritmo.
  * Todas as combinações de texto usadas na interface têm contraste ≥ 4,5:1 (AA)
- * sobre `fundo`, `superficie` e o tom `-suave` correspondente.
+ * sobre `fundo`, `superficie` e o tom `-suave` correspondente — no modo claro,
+ * no modo escuro e no modo de alto contraste (≥ 7:1 AAA).
  */
 @theme {
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif', serif;
@@ -22,6 +23,7 @@
   --color-marca: #1e5e55;
   --color-marca-escura: #174a43;
   --color-marca-suave: #e3efec;
+  --color-sobre-marca: #ffffff;
 
   /* Tipos de meta */
   --color-quantitativa: #2d5a87;
@@ -39,6 +41,73 @@
   --color-erro: #9b2c2c;
 
   --radius-cartao: 1.25rem;
+}
+
+/* Tema escuro: paleta floresta/ardósia acolhedora, mantendo a calma editorial */
+html[data-tema='escuro'] {
+  --color-fundo: #121817;
+  --color-superficie: #1b2422;
+  --color-texto: #eef2f0;
+  --color-texto-suave: #b1bfbb;
+  --color-borda: #2e3b38;
+  --color-borda-forte: #6e827d;
+
+  --color-marca: #5cc4b4;
+  --color-marca-escura: #47ad9e;
+  --color-marca-suave: #173530;
+  --color-sobre-marca: #0c1816;
+
+  --color-quantitativa: #7fb4e8;
+  --color-quantitativa-suave: #1c2d3f;
+  --color-frequencia: #f09a78;
+  --color-frequencia-suave: #3b231b;
+  --color-financeira: #88c96b;
+  --color-financeira-suave: #1f321a;
+  --color-diaria: #c0a0e8;
+  --color-diaria-suave: #2c213a;
+
+  --color-recomeco: #e8bc5c;
+  --color-recomeco-suave: #362a13;
+  --color-erro: #f28b82;
+}
+
+/* Alto contraste (claro) */
+html[data-contraste='alto'] {
+  --color-fundo: #ffffff;
+  --color-superficie: #ffffff;
+  --color-texto: #0d1413;
+  --color-texto-suave: #24302d;
+  --color-borda: #465450;
+  --color-borda-forte: #121c1a;
+
+  --color-marca: #11453e;
+  --color-marca-escura: #0a2e29;
+  --color-marca-suave: #d5eae5;
+  --color-sobre-marca: #ffffff;
+}
+
+/* Alto contraste (escuro) */
+html[data-tema='escuro'][data-contraste='alto'] {
+  --color-fundo: #050808;
+  --color-superficie: #111817;
+  --color-texto: #ffffff;
+  --color-texto-suave: #dde6e3;
+  --color-borda: #8fa6a0;
+  --color-borda-forte: #d5e2de;
+
+  --color-marca: #7ce3d2;
+  --color-marca-escura: #5ed4c1;
+  --color-marca-suave: #133b35;
+  --color-sobre-marca: #04100e;
+}
+
+/* Escala de tamanho do texto para leitura confortável */
+html[data-texto='grande'] {
+  font-size: 112.5%;
+}
+
+html[data-texto='extra'] {
+  font-size: 125%;
 }
 
 @layer base {
@@ -64,6 +133,11 @@
     outline-offset: 2px;
   }
 
+  html[data-contraste='alto'] :focus-visible {
+    outline-width: 4px;
+    outline-offset: 3px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -71,5 +145,13 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+
+  html[data-movimento='reduzido'] *,
+  html[data-movimento='reduzido'] *::before,
+  html[data-movimento='reduzido'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
